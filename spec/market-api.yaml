@@ -1,0 +1,838 @@
+# SPDX-License-Identifier: MIT
+openapi: "3.1.0"
+info:
+  title: "M2MP Addon API marketplace API"
+  version: "1"
+  description: "The interface a marketplace offers to panels (docs/marketplace.md). Answers are JSON in English with stable error identifiers and carry an answer signature header; the signed index decides what may be installed, everything else only displays."
+paths:
+  "/v1/meta":
+    get:
+      summary: "versions of the interface"
+      responses:
+        "200":
+          description: "ok"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Meta"
+  "/v1/index":
+    get:
+      summary: "the signed index (the signature is in the header M2A-Index-Signature and in index.json.sig)"
+      responses:
+        "200":
+          description: "the index document; format in docs/marketplace.md"
+          content:
+            "application/json":
+              schema:
+                type: "object"
+        "304":
+          description: "not modified (ETag)"
+  "/v1/addons":
+    get:
+      summary: "search"
+      parameters:
+        - name: "q"
+          in: "query"
+          required: false
+          schema:
+            type: "string"
+        - name: "api"
+          in: "query"
+          required: false
+          schema:
+            type: "integer"
+        - name: "right_max"
+          in: "query"
+          required: false
+          schema:
+            type: "string"
+            enum:
+              - "low"
+              - "mid"
+              - "high"
+        - name: "sort"
+          in: "query"
+          required: false
+          schema:
+            type: "string"
+            enum:
+              - "rating"
+              - "updated"
+              - "installs"
+        - name: "page"
+          in: "query"
+          required: false
+          schema:
+            type: "integer"
+            minimum: 1
+      responses:
+        "200":
+          description: "a page of addons"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/AddonList"
+        "400":
+          description: "bad request"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Error"
+        "429":
+          description: "rate limit"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Error"
+  "/v1/addons/{id}":
+    get:
+      summary: "details; description by Accept-Language, English as fallback"
+      parameters:
+        - name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      responses:
+        "200":
+          description: "ok"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/AddonDetail"
+        "404":
+          description: "unknown addon"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Error"
+  "/v1/addons/{id}/reviews":
+    get:
+      summary: "reviews"
+      parameters:
+        - name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+        - name: "page"
+          in: "query"
+          required: false
+          schema:
+            type: "integer"
+            minimum: 1
+      responses:
+        "200":
+          description: "a page of reviews"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/ReviewList"
+        "404":
+          description: "unknown addon"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Error"
+  "/v1/addons/{id}/review":
+    put:
+      summary: "set the own review (one vote per account)"
+      parameters:
+        - name: "M2A-Key"
+          in: "header"
+          required: true
+          schema:
+            type: "string"
+          description: "hex public key of the installation"
+        - name: "M2A-Date"
+          in: "header"
+          required: true
+          schema:
+            type: "string"
+          description: "unix seconds, five minute window"
+        - name: "M2A-Nonce"
+          in: "header"
+          required: true
+          schema:
+            type: "string"
+          description: "random, used once"
+        - name: "M2A-Signature"
+          in: "header"
+          required: true
+          schema:
+            type: "string"
+          description: "Ed25519 over method, path, date, nonce and SHA-256 of the body"
+        - name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              "$ref": "#/components/schemas/ReviewRequest"
+      responses:
+        "200":
+          description: "saved"
+        "400":
+          description: "bad request"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Error"
+        "401":
+          description: "not signed or not allowed"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Error"
+        "429":
+          description: "rate limit"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Error"
+        "403":
+          description: "not allowed to review (reasons: not_installed_long_enough, own_addon, no_report)"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Error"
+    delete:
+      summary: "delete the own review"
+      parameters:
+        - name: "M2A-Key"
+          in: "header"
+          required: true
+          schema:
+            type: "string"
+          description: "hex public key of the installation"
+        - name: "M2A-Date"
+          in: "header"
+          required: true
+          schema:
+            type: "string"
+          description: "unix seconds, five minute window"
+        - name: "M2A-Nonce"
+          in: "header"
+          required: true
+          schema:
+            type: "string"
+          description: "random, used once"
+        - name: "M2A-Signature"
+          in: "header"
+          required: true
+          schema:
+            type: "string"
+          description: "Ed25519 over method, path, date, nonce and SHA-256 of the body"
+        - name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      responses:
+        "200":
+          description: "deleted"
+        "400":
+          description: "bad request"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Error"
+        "401":
+          description: "not signed or not allowed"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Error"
+        "429":
+          description: "rate limit"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Error"
+  "/v1/pair/start":
+    post:
+      summary: "start pairing a panel with an account"
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              "$ref": "#/components/schemas/PairStart"
+      responses:
+        "200":
+          description: "code and fingerprint"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/PairCode"
+        "400":
+          description: "bad request"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Error"
+        "429":
+          description: "rate limit"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Error"
+  "/v1/pair/confirm":
+    post:
+      summary: "the account confirms a code (website session, not the panel)"
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              "$ref": "#/components/schemas/PairConfirm"
+      responses:
+        "200":
+          description: "paired"
+        "400":
+          description: "wrong or expired code"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Error"
+        "429":
+          description: "rate limit"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Error"
+  "/v1/pair/lookup":
+    post:
+      summary: "the account looks up the name and fingerprint that belong to a code before it confirms (website session)"
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              type: "object"
+              required: ["code"]
+              properties:
+                code:
+                  type: "string"
+      responses:
+        "200":
+          description: "name and fingerprint of the installation the code is bound to"
+        "400":
+          description: "wrong or expired code"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Error"
+        "429":
+          description: "rate limit (5 failures a minute and 20 a day per account)"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Error"
+  "/v1/installations/self/settings":
+    put:
+      summary: "switch the report of installed addons on or off (signed); off deletes the stored list at once"
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              type: "object"
+              required: ["report_enabled"]
+              properties:
+                report_enabled:
+                  type: "boolean"
+      responses:
+        "200":
+          description: "saved"
+        "403":
+          description: "not paired"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Error"
+  "/v1/installations/self/addons":
+    put:
+      summary: "report the installed addons (only with the panel setting switched on)"
+      parameters:
+        - name: "M2A-Key"
+          in: "header"
+          required: true
+          schema:
+            type: "string"
+          description: "hex public key of the installation"
+        - name: "M2A-Date"
+          in: "header"
+          required: true
+          schema:
+            type: "string"
+          description: "unix seconds, five minute window"
+        - name: "M2A-Nonce"
+          in: "header"
+          required: true
+          schema:
+            type: "string"
+          description: "random, used once"
+        - name: "M2A-Signature"
+          in: "header"
+          required: true
+          schema:
+            type: "string"
+          description: "Ed25519 over method, path, date, nonce and SHA-256 of the body"
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              "$ref": "#/components/schemas/InstalledList"
+      responses:
+        "200":
+          description: "saved"
+        "400":
+          description: "bad request"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Error"
+        "401":
+          description: "not signed or not allowed"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Error"
+        "429":
+          description: "rate limit"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Error"
+  "/v1/installations/self":
+    get:
+      summary: "what the service holds about this installation (signed): paired, name, fingerprint, report setting"
+      responses:
+        "200":
+          description: "the installation"
+        "403":
+          description: "not paired"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Error"
+    delete:
+      summary: "unpair"
+      parameters:
+        - name: "M2A-Key"
+          in: "header"
+          required: true
+          schema:
+            type: "string"
+          description: "hex public key of the installation"
+        - name: "M2A-Date"
+          in: "header"
+          required: true
+          schema:
+            type: "string"
+          description: "unix seconds, five minute window"
+        - name: "M2A-Nonce"
+          in: "header"
+          required: true
+          schema:
+            type: "string"
+          description: "random, used once"
+        - name: "M2A-Signature"
+          in: "header"
+          required: true
+          schema:
+            type: "string"
+          description: "Ed25519 over method, path, date, nonce and SHA-256 of the body"
+      responses:
+        "200":
+          description: "unpaired"
+        "400":
+          description: "bad request"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Error"
+        "401":
+          description: "not signed or not allowed"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Error"
+        "429":
+          description: "rate limit"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Error"
+  "/v1/reports":
+    post:
+      summary: "report an addon or a review (signed, or from the website form)"
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              "$ref": "#/components/schemas/ReportRequest"
+      responses:
+        "200":
+          description: "accepted"
+        "400":
+          description: "bad request"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Error"
+        "429":
+          description: "rate limit"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Error"
+  "/files/{id}/{version}/{file}":
+    get:
+      summary: "a package, static and unchanging; the hash is in the index"
+      parameters:
+        - name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+        - name: "version"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+        - name: "file"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      responses:
+        "200":
+          description: "the package"
+          content:
+            "application/octet-stream":
+              schema:
+                type: "string"
+                format: "binary"
+        "404":
+          description: "unknown file"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/Error"
+components:
+  schemas:
+    Error:
+      type: "object"
+      required:
+        - "error"
+      properties:
+        error:
+          type: "string"
+          pattern: "^[a-z][a-z0-9_]{2,40}$"
+        retry_after:
+          type: "integer"
+          minimum: 1
+      additionalProperties: false
+    Meta:
+      type: "object"
+      required:
+        - "service"
+        - "api_versions"
+        - "index_format"
+        - "addon_api_levels"
+      properties:
+        service:
+          type: "string"
+        api_versions:
+          type: "array"
+          items:
+            type: "string"
+            pattern: "^v[0-9]+$"
+          minItems: 1
+        index_format:
+          type: "integer"
+          minimum: 1
+        addon_api_levels:
+          type: "array"
+          items:
+            type: "integer"
+            minimum: 1
+          minItems: 1
+      additionalProperties: false
+    Version:
+      type: "object"
+      required:
+        - "version"
+        - "api"
+        - "permissions"
+        - "title"
+        - "summary"
+      properties:
+        version:
+          type: "string"
+        api:
+          type: "string"
+        permissions:
+          type: "array"
+          items:
+            type: "string"
+        title:
+          type: "string"
+          maxLength: 80
+        summary:
+          type: "string"
+          maxLength: 200
+        changes:
+          type: "string"
+          maxLength: 4000
+        released:
+          type: "integer"
+    AddonSummary:
+      type: "object"
+      required:
+        - "id"
+        - "title"
+        - "summary"
+        - "version"
+        - "rating"
+        - "rating_count"
+        - "installs"
+        - "highest_right"
+      properties:
+        id:
+          type: "string"
+          pattern: "^[a-z][a-z0-9_]{1,31}$"
+        title:
+          type: "string"
+          maxLength: 80
+        summary:
+          type: "string"
+          maxLength: 200
+        version:
+          type: "string"
+        rating:
+          type: "integer"
+          minimum: 0
+          maximum: 500
+        rating_count:
+          type: "integer"
+          minimum: 0
+        installs:
+          type: "integer"
+          minimum: 0
+        highest_right:
+          type: "string"
+          enum:
+            - "low"
+            - "mid"
+            - "high"
+      additionalProperties: false
+    AddonList:
+      type: "object"
+      required:
+        - "items"
+        - "page"
+        - "pages"
+      properties:
+        items:
+          type: "array"
+          items:
+            "$ref": "#/components/schemas/AddonSummary"
+        page:
+          type: "integer"
+          minimum: 1
+        pages:
+          type: "integer"
+          minimum: 1
+      additionalProperties: false
+    AddonDetail:
+      type: "object"
+      required:
+        - "id"
+        - "title"
+        - "summary"
+        - "description"
+        - "versions"
+        - "rating"
+        - "rating_count"
+        - "distribution"
+      properties:
+        id:
+          type: "string"
+        title:
+          type: "string"
+        summary:
+          type: "string"
+        description:
+          type: "string"
+          maxLength: 20000
+        versions:
+          type: "array"
+          items:
+            "$ref": "#/components/schemas/Version"
+          minItems: 1
+        rating:
+          type: "integer"
+          minimum: 0
+          maximum: 500
+        rating_count:
+          type: "integer"
+          minimum: 0
+        distribution:
+          type: "array"
+          items:
+            type: "integer"
+            minimum: 0
+          minItems: 5
+          maxItems: 5
+        images:
+          type: "array"
+          items:
+            type: "string"
+      additionalProperties: false
+    Review:
+      type: "object"
+      required:
+        - "author"
+        - "stars"
+        - "created"
+      properties:
+        author:
+          type: "string"
+          maxLength: 40
+        stars:
+          type: "integer"
+          minimum: 1
+          maximum: 5
+        text:
+          type: "string"
+          maxLength: 2000
+        created:
+          type: "integer"
+        reply:
+          type: "string"
+          maxLength: 2000
+      additionalProperties: false
+    ReviewList:
+      type: "object"
+      required:
+        - "items"
+        - "page"
+        - "pages"
+      properties:
+        items:
+          type: "array"
+          items:
+            "$ref": "#/components/schemas/Review"
+        page:
+          type: "integer"
+          minimum: 1
+        pages:
+          type: "integer"
+          minimum: 1
+      additionalProperties: false
+    PairStart:
+      type: "object"
+      required:
+        - "public_key"
+        - "name"
+      properties:
+        public_key:
+          type: "string"
+          pattern: "^[0-9a-f]{64}$"
+        name:
+          type: "string"
+          minLength: 1
+          maxLength: 60
+      additionalProperties: false
+    PairCode:
+      type: "object"
+      required:
+        - "code"
+        - "fingerprint"
+        - "expires_in"
+      properties:
+        code:
+          type: "string"
+          pattern: "^[A-Z0-9]{10}$"
+        fingerprint:
+          type: "string"
+          pattern: "^[0-9a-f]{16}$"
+        expires_in:
+          type: "integer"
+          minimum: 1
+      additionalProperties: false
+    PairConfirm:
+      type: "object"
+      required:
+        - "code"
+      properties:
+        code:
+          type: "string"
+          pattern: "^[A-Z0-9]{10}$"
+      additionalProperties: false
+    InstalledList:
+      type: "object"
+      required:
+        - "addons"
+      properties:
+        addons:
+          type: "array"
+          maxItems: 500
+          items:
+            type: "object"
+            required:
+              - "id"
+              - "version"
+            properties:
+              id:
+                type: "string"
+              version:
+                type: "string"
+            additionalProperties: false
+      additionalProperties: false
+    ReviewRequest:
+      type: "object"
+      required:
+        - "stars"
+      properties:
+        stars:
+          type: "integer"
+          minimum: 1
+          maximum: 5
+        text:
+          type: "string"
+          maxLength: 2000
+      additionalProperties: false
+    ReportRequest:
+      type: "object"
+      required:
+        - "target"
+        - "reason"
+      properties:
+        target:
+          type: "string"
+          pattern: "^(addon|review):[a-z0-9_:.-]{1,80}$"
+        reason:
+          type: "string"
+          enum:
+            - "malware"
+            - "copyright"
+            - "abuse"
+            - "spam"
+            - "other"
+        text:
+          type: "string"
+          maxLength: 2000
+        contact:
+          type: "string"
+          maxLength: 200
+      additionalProperties: false

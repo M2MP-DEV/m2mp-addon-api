@@ -1,0 +1,866 @@
+[
+ {
+  "name": "one addon without wishes",
+  "input": {
+   "state": {
+    "format": 1,
+    "revision": 1,
+    "addons": {}
+   },
+   "installed": {},
+   "candidates": {
+    "a": [
+     {
+      "version": "1.0.0",
+      "api": ">=1 <2",
+      "requires": [],
+      "conflicts": [],
+      "group": ""
+     }
+    ]
+   },
+   "wanted": [
+    "a"
+   ],
+   "api_level": 1,
+   "core": {}
+  },
+  "expect": {
+   "ok": true,
+   "plan": [
+    [
+     "a",
+     "1.0.0",
+     "install"
+    ]
+   ]
+  }
+ },
+ {
+  "name": "the newest version that fits the API level",
+  "input": {
+   "state": {
+    "format": 1,
+    "revision": 1,
+    "addons": {}
+   },
+   "installed": {},
+   "candidates": {
+    "a": [
+     {
+      "version": "1.0.0",
+      "api": ">=1 <2",
+      "requires": [],
+      "conflicts": [],
+      "group": ""
+     },
+     {
+      "version": "1.2.0",
+      "api": ">=1 <2",
+      "requires": [],
+      "conflicts": [],
+      "group": ""
+     },
+     {
+      "version": "2.0.0",
+      "api": ">=2 <3",
+      "requires": [],
+      "conflicts": [],
+      "group": ""
+     }
+    ]
+   },
+   "wanted": [
+    "a"
+   ],
+   "api_level": 1,
+   "core": {}
+  },
+  "expect": {
+   "ok": true,
+   "plan": [
+    [
+     "a",
+     "1.2.0",
+     "install"
+    ]
+   ]
+  }
+ },
+ {
+  "name": "an explicit version",
+  "input": {
+   "state": {
+    "format": 1,
+    "revision": 1,
+    "addons": {}
+   },
+   "installed": {},
+   "candidates": {
+    "a": [
+     {
+      "version": "1.0.0",
+      "api": ">=1 <2",
+      "requires": [],
+      "conflicts": [],
+      "group": ""
+     },
+     {
+      "version": "1.2.0",
+      "api": ">=1 <2",
+      "requires": [],
+      "conflicts": [],
+      "group": ""
+     }
+    ]
+   },
+   "wanted": [
+    "a@1.0.0"
+   ],
+   "api_level": 1,
+   "core": {}
+  },
+  "expect": {
+   "ok": true,
+   "plan": [
+    [
+     "a",
+     "1.0.0",
+     "install"
+    ]
+   ]
+  }
+ },
+ {
+  "name": "a dependency comes first",
+  "input": {
+   "state": {
+    "format": 1,
+    "revision": 1,
+    "addons": {}
+   },
+   "installed": {},
+   "candidates": {
+    "a": [
+     {
+      "version": "1.0.0",
+      "api": ">=1 <2",
+      "requires": [
+       {
+        "id": "b",
+        "version": ">=1"
+       }
+      ],
+      "conflicts": [],
+      "group": ""
+     }
+    ],
+    "b": [
+     {
+      "version": "1.0.0",
+      "api": ">=1 <2",
+      "requires": [],
+      "conflicts": [],
+      "group": ""
+     }
+    ]
+   },
+   "wanted": [
+    "a"
+   ],
+   "api_level": 1,
+   "core": {}
+  },
+  "expect": {
+   "ok": true,
+   "plan": [
+    [
+     "b",
+     "1.0.0",
+     "install"
+    ],
+    [
+     "a",
+     "1.0.0",
+     "install"
+    ]
+   ]
+  }
+ },
+ {
+  "name": "a dependency that is installed and fits is left alone",
+  "input": {
+   "state": {
+    "format": 1,
+    "revision": 1,
+    "addons": {
+     "b": {
+      "version": "1.1.0",
+      "state": "active"
+     }
+    }
+   },
+   "installed": {
+    "b": {
+     "version": "1.1.0",
+     "requires": [],
+     "conflicts": [],
+     "group": ""
+    }
+   },
+   "candidates": {
+    "a": [
+     {
+      "version": "1.0.0",
+      "api": ">=1 <2",
+      "requires": [
+       {
+        "id": "b",
+        "version": ">=1"
+       }
+      ],
+      "conflicts": [],
+      "group": ""
+     }
+    ]
+   },
+   "wanted": [
+    "a"
+   ],
+   "api_level": 1,
+   "core": {}
+  },
+  "expect": {
+   "ok": true,
+   "plan": [
+    [
+     "a",
+     "1.0.0",
+     "install"
+    ]
+   ]
+  }
+ },
+ {
+  "name": "an installed dependency that is too old is updated",
+  "input": {
+   "state": {
+    "format": 1,
+    "revision": 1,
+    "addons": {}
+   },
+   "installed": {
+    "b": {
+     "version": "1.0.0",
+     "requires": [],
+     "conflicts": [],
+     "group": ""
+    }
+   },
+   "candidates": {
+    "a": [
+     {
+      "version": "1.0.0",
+      "api": ">=1 <2",
+      "requires": [
+       {
+        "id": "b",
+        "version": ">=2"
+       }
+      ],
+      "conflicts": [],
+      "group": ""
+     }
+    ],
+    "b": [
+     {
+      "version": "1.0.0",
+      "api": ">=1 <2",
+      "requires": [],
+      "conflicts": [],
+      "group": ""
+     },
+     {
+      "version": "2.0.0",
+      "api": ">=1 <2",
+      "requires": [],
+      "conflicts": [],
+      "group": ""
+     }
+    ]
+   },
+   "wanted": [
+    "a"
+   ],
+   "api_level": 1,
+   "core": {}
+  },
+  "expect": {
+   "ok": true,
+   "plan": [
+    [
+     "b",
+     "2.0.0",
+     "update"
+    ],
+    [
+     "a",
+     "1.0.0",
+     "install"
+    ]
+   ]
+  }
+ },
+ {
+  "name": "a dependency that is not in the index",
+  "input": {
+   "state": {
+    "format": 1,
+    "revision": 1,
+    "addons": {}
+   },
+   "installed": {},
+   "candidates": {
+    "a": [
+     {
+      "version": "1.0.0",
+      "api": ">=1 <2",
+      "requires": [
+       {
+        "id": "b",
+        "version": ">=1"
+       }
+      ],
+      "conflicts": [],
+      "group": ""
+     }
+    ]
+   },
+   "wanted": [
+    "a"
+   ],
+   "api_level": 1,
+   "core": {}
+  },
+  "expect": {
+   "ok": false,
+   "code": "dependency"
+  }
+ },
+ {
+  "name": "an addon that is not in the index",
+  "input": {
+   "state": {
+    "format": 1,
+    "revision": 1,
+    "addons": {}
+   },
+   "installed": {},
+   "candidates": {},
+   "wanted": [
+    "a"
+   ],
+   "api_level": 1,
+   "core": {}
+  },
+  "expect": {
+   "ok": false,
+   "code": "missing"
+  }
+ },
+ {
+  "name": "no version fits the API level",
+  "input": {
+   "state": {
+    "format": 1,
+    "revision": 1,
+    "addons": {}
+   },
+   "installed": {},
+   "candidates": {
+    "a": [
+     {
+      "version": "1.0.0",
+      "api": ">=2 <3",
+      "requires": [],
+      "conflicts": [],
+      "group": ""
+     }
+    ]
+   },
+   "wanted": [
+    "a"
+   ],
+   "api_level": 1,
+   "core": {}
+  },
+  "expect": {
+   "ok": false,
+   "code": "api"
+  }
+ },
+ {
+  "name": "a host system the host has",
+  "input": {
+   "state": {
+    "format": 1,
+    "revision": 1,
+    "addons": {}
+   },
+   "installed": {},
+   "candidates": {
+    "a": [
+     {
+      "version": "1.0.0",
+      "api": ">=1 <2",
+      "requires": [
+       {
+        "id": "core.market",
+        "version": ">=1 <2"
+       }
+      ],
+      "conflicts": [],
+      "group": ""
+     }
+    ]
+   },
+   "wanted": [
+    "a"
+   ],
+   "api_level": 1,
+   "core": {
+    "core.market": "1.4.0"
+   }
+  },
+  "expect": {
+   "ok": true,
+   "plan": [
+    [
+     "a",
+     "1.0.0",
+     "install"
+    ]
+   ]
+  }
+ },
+ {
+  "name": "a host system the host lacks",
+  "input": {
+   "state": {
+    "format": 1,
+    "revision": 1,
+    "addons": {}
+   },
+   "installed": {},
+   "candidates": {
+    "a": [
+     {
+      "version": "1.0.0",
+      "api": ">=1 <2",
+      "requires": [
+       {
+        "id": "core.market",
+        "version": ">=1"
+       }
+      ],
+      "conflicts": [],
+      "group": ""
+     }
+    ]
+   },
+   "wanted": [
+    "a"
+   ],
+   "api_level": 1,
+   "core": {}
+  },
+  "expect": {
+   "ok": false,
+   "code": "dependency"
+  }
+ },
+ {
+  "name": "a host system in the wrong version",
+  "input": {
+   "state": {
+    "format": 1,
+    "revision": 1,
+    "addons": {}
+   },
+   "installed": {},
+   "candidates": {
+    "a": [
+     {
+      "version": "1.0.0",
+      "api": ">=1 <2",
+      "requires": [
+       {
+        "id": "core.market",
+        "version": ">=2"
+       }
+      ],
+      "conflicts": [],
+      "group": ""
+     }
+    ]
+   },
+   "wanted": [
+    "a"
+   ],
+   "api_level": 1,
+   "core": {
+    "core.market": "1.4.0"
+   }
+  },
+  "expect": {
+   "ok": false,
+   "code": "dependency"
+  }
+ },
+ {
+  "name": "a conflict with an installed addon",
+  "input": {
+   "state": {
+    "format": 1,
+    "revision": 1,
+    "addons": {}
+   },
+   "installed": {
+    "c": {
+     "version": "1.0.0",
+     "requires": [],
+     "conflicts": [],
+     "group": ""
+    }
+   },
+   "candidates": {
+    "a": [
+     {
+      "version": "1.0.0",
+      "api": ">=1 <2",
+      "requires": [],
+      "conflicts": [
+       {
+        "id": "c",
+        "version": ">=1"
+       }
+      ],
+      "group": ""
+     }
+    ]
+   },
+   "wanted": [
+    "a"
+   ],
+   "api_level": 1,
+   "core": {}
+  },
+  "expect": {
+   "ok": false,
+   "code": "conflict"
+  }
+ },
+ {
+  "name": "an installed addon that conflicts with the new one",
+  "input": {
+   "state": {
+    "format": 1,
+    "revision": 1,
+    "addons": {}
+   },
+   "installed": {
+    "c": {
+     "version": "1.0.0",
+     "requires": [],
+     "conflicts": [
+      {
+       "id": "a",
+       "version": ">=1"
+      }
+     ],
+     "group": ""
+    }
+   },
+   "candidates": {
+    "a": [
+     {
+      "version": "1.0.0",
+      "api": ">=1 <2",
+      "requires": [],
+      "conflicts": [],
+      "group": ""
+     }
+    ]
+   },
+   "wanted": [
+    "a"
+   ],
+   "api_level": 1,
+   "core": {}
+  },
+  "expect": {
+   "ok": false,
+   "code": "conflict"
+  }
+ },
+ {
+  "name": "two systems of one group",
+  "input": {
+   "state": {
+    "format": 1,
+    "revision": 1,
+    "addons": {
+     "c": {
+      "version": "1.0.0",
+      "state": "active"
+     }
+    }
+   },
+   "installed": {
+    "c": {
+     "version": "1.0.0",
+     "requires": [],
+     "conflicts": [],
+     "group": "market"
+    }
+   },
+   "candidates": {
+    "a": [
+     {
+      "version": "1.0.0",
+      "api": ">=1 <2",
+      "requires": [],
+      "conflicts": [],
+      "group": "market"
+     }
+    ]
+   },
+   "wanted": [
+    "a"
+   ],
+   "api_level": 1,
+   "core": {}
+  },
+  "expect": {
+   "ok": false,
+   "code": "group"
+  }
+ },
+ {
+  "name": "a group of an addon that is switched off does not count",
+  "input": {
+   "state": {
+    "format": 1,
+    "revision": 1,
+    "addons": {
+     "c": {
+      "version": "1.0.0",
+      "state": "disabled"
+     }
+    }
+   },
+   "installed": {
+    "c": {
+     "version": "1.0.0",
+     "requires": [],
+     "conflicts": [],
+     "group": "market"
+    }
+   },
+   "candidates": {
+    "a": [
+     {
+      "version": "1.0.0",
+      "api": ">=1 <2",
+      "requires": [],
+      "conflicts": [],
+      "group": "market"
+     }
+    ]
+   },
+   "wanted": [
+    "a"
+   ],
+   "api_level": 1,
+   "core": {}
+  },
+  "expect": {
+   "ok": true,
+   "plan": [
+    [
+     "a",
+     "1.0.0",
+     "install"
+    ]
+   ]
+  }
+ },
+ {
+  "name": "requires that form a cycle",
+  "input": {
+   "state": {
+    "format": 1,
+    "revision": 1,
+    "addons": {}
+   },
+   "installed": {},
+   "candidates": {
+    "a": [
+     {
+      "version": "1.0.0",
+      "api": ">=1 <2",
+      "requires": [
+       {
+        "id": "b",
+        "version": ">=1"
+       }
+      ],
+      "conflicts": [],
+      "group": ""
+     }
+    ],
+    "b": [
+     {
+      "version": "1.0.0",
+      "api": ">=1 <2",
+      "requires": [
+       {
+        "id": "a",
+        "version": ">=1"
+       }
+      ],
+      "conflicts": [],
+      "group": ""
+     }
+    ]
+   },
+   "wanted": [
+    "a"
+   ],
+   "api_level": 1,
+   "core": {}
+  },
+  "expect": {
+   "ok": false,
+   "code": "cycle"
+  }
+ },
+ {
+  "name": "an update that would break a dependant",
+  "input": {
+   "state": {
+    "format": 1,
+    "revision": 1,
+    "addons": {}
+   },
+   "installed": {
+    "b": {
+     "version": "1.0.0",
+     "requires": [],
+     "conflicts": [],
+     "group": ""
+    },
+    "a": {
+     "version": "1.0.0",
+     "requires": [
+      {
+       "id": "b",
+       "version": ">=1 <2"
+      }
+     ],
+     "conflicts": [],
+     "group": ""
+    }
+   },
+   "candidates": {
+    "b": [
+     {
+      "version": "1.0.0",
+      "api": ">=1 <2",
+      "requires": [],
+      "conflicts": [],
+      "group": ""
+     },
+     {
+      "version": "2.0.0",
+      "api": ">=1 <2",
+      "requires": [],
+      "conflicts": [],
+      "group": ""
+     }
+    ]
+   },
+   "wanted": [
+    "b@2.0.0"
+   ],
+   "api_level": 1,
+   "core": {}
+  },
+  "expect": {
+   "ok": false,
+   "code": "dependency"
+  }
+ },
+ {
+  "name": "an update that keeps the dependant working",
+  "input": {
+   "state": {
+    "format": 1,
+    "revision": 1,
+    "addons": {}
+   },
+   "installed": {
+    "b": {
+     "version": "1.0.0",
+     "requires": [],
+     "conflicts": [],
+     "group": ""
+    },
+    "a": {
+     "version": "1.0.0",
+     "requires": [
+      {
+       "id": "b",
+       "version": ">=1 <2"
+      }
+     ],
+     "conflicts": [],
+     "group": ""
+    }
+   },
+   "candidates": {
+    "b": [
+     {
+      "version": "1.0.0",
+      "api": ">=1 <2",
+      "requires": [],
+      "conflicts": [],
+      "group": ""
+     },
+     {
+      "version": "1.5.0",
+      "api": ">=1 <2",
+      "requires": [],
+      "conflicts": [],
+      "group": ""
+     }
+    ]
+   },
+   "wanted": [
+    "b@1.5.0"
+   ],
+   "api_level": 1,
+   "core": {}
+  },
+  "expect": {
+   "ok": true,
+   "plan": [
+    [
+     "b",
+     "1.5.0",
+     "update"
+    ]
+   ]
+  }
+ }
+]

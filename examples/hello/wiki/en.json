@@ -1,0 +1,13 @@
+{
+  "entries": [
+    {
+      "category": "Addons",
+      "title": "Hello Addon",
+      "text": "The Hello Addon is the example of the addon interface. A friendly villager greets travellers; the operator switches the greeting on or off and sets how often it is shown per day."
+    }
+  ],
+  "guide": {
+    "title": "Hello Addon",
+    "text": "The Hello Addon shows how an addon is built: one dialog, one text, a wiki entry and a setting in the panel. The operator finds it under Addons in the panel, where it can be switched on and off."
+  }
+}

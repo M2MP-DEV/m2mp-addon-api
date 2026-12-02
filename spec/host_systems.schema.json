@@ -1,0 +1,29 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "M2MP Addon API host systems",
+  "description": "The systems of the host that manifests can require as core.<name>, with their interface version. The host writes this file; the project reads it.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "format",
+    "systems"
+  ],
+  "properties": {
+    "format": {
+      "type": "integer",
+      "enum": [
+        1
+      ]
+    },
+    "systems": {
+      "type": "object",
+      "patternProperties": {
+        "^core\\.[a-z][a-z0-9_]*$": {
+          "type": "string",
+          "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

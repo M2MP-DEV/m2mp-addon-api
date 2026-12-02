@@ -1,0 +1,6 @@
+Lua 5.0.3, used only to run the sandbox tests of M2MP Addon API; at run time a host uses its own Lua.
+Source: https://www.lua.org/ftp/lua-5.0.3.tar.gz
+Size: 191384 bytes
+SHA-256: 1193a61b0e08acaa6eee0eecf29709179ee49c71baebc59b682a25c3b5a45671
+MD5: feee27132056de2949ce499b0ef4c480
+Taken: 2026-12-02. Kept: src/*.c, src/*.h (without ltests.c), src/lib/*.c, include/*.h, COPYRIGHT. License: MIT, see COPYRIGHT.

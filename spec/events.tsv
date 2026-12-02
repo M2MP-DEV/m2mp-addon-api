@@ -1,0 +1,16 @@
+# Events the core can send to subscribed quests. kind: notify (after the fact) or veto (before an action).
+# fields: what the quest sees as event.<field>; changeable fields can be set by a veto. status: planned or implemented.
+event	kind	fields	changeable	right	status
+login	notify		-	event.login	planned
+logout	notify		-	event.logout	planned
+kill	notify	vnum	-	event.kill	planned
+level_up	notify	level	-	event.level_up	planned
+map_enter	notify	map	-	event.map_enter	planned
+item_acquired	notify	vnum,count,reason	-	event.item_acquired	planned
+item_equipped	notify	vnum	-	event.item_equipped	planned
+exchange_done	notify	target	-	event.exchange_done	planned
+tick	notify		-	event.tick	planned
+before_item_use	veto	vnum	-	event.before_item_use	planned
+before_exchange_item	veto	vnum,count,target	-	event.before_exchange_item	planned
+before_equip	veto	vnum	-	event.before_equip	planned
+message	notify	name,data	-	net.messages	planned

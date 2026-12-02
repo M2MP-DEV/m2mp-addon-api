@@ -1,0 +1,35 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "M2MP Addon API wiki and guide (wiki/<language>.json)",
+  "description": "One file per language: wiki entries of the addon and its guide. Text uses the markup of the in-game wiki; the web wiki cleans it before it shows it.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["entries", "guide"],
+  "properties": {
+    "entries": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 256,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["category", "title", "text"],
+        "properties": {
+          "category": {"type": "string", "minLength": 1, "maxLength": 60},
+          "title": {"type": "string", "minLength": 1, "maxLength": 80},
+          "text": {"type": "string", "minLength": 1, "maxLength": 8000},
+          "image": {"type": "string", "pattern": "^client/[A-Za-z0-9_./-]+$", "maxLength": 200}
+        }
+      }
+    },
+    "guide": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["title", "text"],
+      "properties": {
+        "title": {"type": "string", "minLength": 1, "maxLength": 80},
+        "text": {"type": "string", "minLength": 1, "maxLength": 16000}
+      }
+    }
+  }
+}

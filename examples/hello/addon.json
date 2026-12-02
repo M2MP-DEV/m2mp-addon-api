@@ -1,0 +1,20 @@
+{
+  "id": "hello",
+  "name": "addon.hello.name",
+  "version": "1.0.0",
+  "api": ">=1 <2",
+  "authors": [
+    "M2MP and contributors"
+  ],
+  "license": "MIT",
+  "asset_license": "CC0-1.0",
+  "tracker": "https://example.org/m2mp-addon-api/hello/issues",
+  "source": "https://example.org/m2mp-addon-api/hello",
+  "area": "Example",
+  "permissions": [
+    "data.texts",
+    "data.wiki"
+  ],
+  "settings": "panel/settings.json",
+  "restart": "server"
+}

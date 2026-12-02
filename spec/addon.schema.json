@@ -1,0 +1,98 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "M2MP Addon API manifest (addon.json)",
+  "description": "Checked by tools/check.py; the rights are listed in spec/rights.tsv.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "name", "version", "api", "authors", "license", "asset_license", "tracker", "source", "permissions", "restart"],
+  "properties": {
+    "id": {"type": "string", "pattern": "^[a-z][a-z0-9_]{1,31}$"},
+    "name": {"type": "string", "pattern": "^addon\\.[a-z][a-z0-9_]{1,31}\\.[a-z0-9_.]+$"},
+    "version": {"type": "string", "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(-[0-9A-Za-z.-]+)?$"},
+    "api": {"type": "string", "pattern": "^((>=|<=|>|<|=)?[0-9]+(\\.[0-9]+){0,2})( ((>=|<=|>|<|=)?[0-9]+(\\.[0-9]+){0,2}))*$"},
+    "authors": {"type": "array", "minItems": 1, "maxItems": 16, "items": {"type": "string", "minLength": 1, "maxLength": 80}},
+    "license": {"type": "string", "pattern": "^[A-Za-z0-9.+-]+( (AND|OR|WITH) [A-Za-z0-9.+-]+)*$", "maxLength": 80},
+    "asset_license": {"type": "string", "pattern": "^[A-Za-z0-9.+-]+( (AND|OR|WITH) [A-Za-z0-9.+-]+)*$", "maxLength": 80},
+    "tracker": {"type": "string", "pattern": "^https://[^\\s]+$", "maxLength": 300},
+    "source": {"type": "string", "pattern": "^https://[^\\s]+$", "maxLength": 300},
+    "area": {"type": "string", "maxLength": 40},
+    "requires": {"type": "array", "maxItems": 32, "items": {"$ref": "#/definitions/dependency"}},
+    "optional": {"type": "array", "maxItems": 32, "items": {"$ref": "#/definitions/dependency"}},
+    "conflicts": {"type": "array", "maxItems": 32, "items": {"$ref": "#/definitions/dependency"}},
+    "group": {"type": "string", "pattern": "^[a-z0-9_]*$", "maxLength": 40},
+    "permissions": {"type": "array", "maxItems": 64, "items": {"type": "string", "pattern": "^[a-z]+(\\.[a-z_]+)+$"}},
+    "vnum_blocks": {"type": "array", "maxItems": 8, "items": {"type": "integer", "minimum": 0, "maximum": 999}},
+    "store": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "player": {"$ref": "#/definitions/store_scope"},
+        "account": {"$ref": "#/definitions/store_scope"},
+        "world": {"$ref": "#/definitions/store_scope"}
+      }
+    },
+    "messages": {
+      "type": "object",
+      "maxProperties": 64,
+      "patternProperties": {
+        "^[a-z][a-z0-9_]{0,31}$": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["dir", "fields"],
+          "properties": {
+            "dir": {"type": "string", "enum": ["cg", "gc"]},
+            "fields": {
+              "type": "object",
+              "maxProperties": 16,
+              "patternProperties": {"^[a-z][a-z0-9_]{0,31}$": {"type": "string", "pattern": "^(u8|u16|u32|i8|i16|i32|str[0-9]{1,3}|list[0-9]{1,3}:(u8|u16|u32|i8|i16|i32))$"}},
+              "additionalProperties": false
+            }
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "commands": {
+      "type": "array",
+      "maxItems": 32,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "gm_level"],
+        "properties": {
+          "name": {"type": "string", "pattern": "^[a-z][a-z0-9_]{1,31}$"},
+          "gm_level": {"type": "string", "enum": ["low_wizard", "wizard", "high_wizard", "god", "implementor"]}
+        }
+      }
+    },
+    "settings": {"type": "string", "pattern": "^panel/[A-Za-z0-9_./-]+\\.json$"},
+    "restart": {"type": "string", "enum": ["none", "server"]}
+  },
+  "definitions": {
+    "dependency": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "version"],
+      "properties": {
+        "id": {"type": "string", "pattern": "^(core\\.)?[a-z][a-z0-9_]{1,31}$"},
+        "version": {"type": "string", "pattern": "^((>=|<=|>|<|=)?[0-9]+(\\.[0-9]+){0,2})( ((>=|<=|>|<|=)?[0-9]+(\\.[0-9]+){0,2}))*$"}
+      }
+    },
+    "store_scope": {
+      "type": "object",
+      "maxProperties": 64,
+      "patternProperties": {
+        "^[a-z][a-z0-9_]{0,31}$": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["type"],
+          "properties": {
+            "type": {"type": "string", "enum": ["int", "string", "bitset", "json"]},
+            "max_bytes": {"type": "integer", "minimum": 1, "maximum": 65536}
+          }
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

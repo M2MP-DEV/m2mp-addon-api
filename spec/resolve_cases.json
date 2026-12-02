@@ -1,0 +1,1249 @@
+[
+ {
+  "name": "one addon without wishes",
+  "input": {
+   "api_level": 1,
+   "core": {},
+   "state": {
+    "format": 1,
+    "revision": 1,
+    "addons": {
+     "a": {
+      "version": "1.0.0",
+      "state": "active",
+      "blocks": [],
+      "approved_permissions": []
+     }
+    }
+   },
+   "manifests": {
+    "a": {
+     "version": "1.0.0",
+     "api": ">=1 <2",
+     "permissions": [],
+     "requires": [],
+     "optional": [],
+     "conflicts": [],
+     "group": "",
+     "vnum_blocks": []
+    }
+   }
+  },
+  "expect": {
+   "order": [
+    "a"
+   ],
+   "rejected": {}
+  }
+ },
+ {
+  "name": "inactive addons do not load",
+  "input": {
+   "api_level": 1,
+   "core": {},
+   "state": {
+    "format": 1,
+    "revision": 1,
+    "addons": {
+     "a": {
+      "version": "1.0.0",
+      "state": "active",
+      "blocks": [],
+      "approved_permissions": []
+     },
+     "b": {
+      "version": "1.0.0",
+      "state": "disabled",
+      "blocks": [],
+      "approved_permissions": []
+     }
+    }
+   },
+   "manifests": {
+    "a": {
+     "version": "1.0.0",
+     "api": ">=1 <2",
+     "permissions": [],
+     "requires": [],
+     "optional": [],
+     "conflicts": [],
+     "group": "",
+     "vnum_blocks": []
+    },
+    "b": {
+     "version": "1.0.0",
+     "api": ">=1 <2",
+     "permissions": [],
+     "requires": [],
+     "optional": [],
+     "conflicts": [],
+     "group": "",
+     "vnum_blocks": []
+    }
+   }
+  },
+  "expect": {
+   "order": [
+    "a"
+   ],
+   "rejected": {}
+  }
+ },
+ {
+  "name": "requires puts the dependency first",
+  "input": {
+   "api_level": 1,
+   "core": {},
+   "state": {
+    "format": 1,
+    "revision": 1,
+    "addons": {
+     "a": {
+      "version": "1.0.0",
+      "state": "active",
+      "blocks": [],
+      "approved_permissions": []
+     },
+     "b": {
+      "version": "1.0.0",
+      "state": "active",
+      "blocks": [],
+      "approved_permissions": []
+     }
+    }
+   },
+   "manifests": {
+    "a": {
+     "version": "1.0.0",
+     "api": ">=1 <2",
+     "permissions": [],
+     "requires": [
+      {
+       "id": "b",
+       "version": ">=1"
+      }
+     ],
+     "optional": [],
+     "conflicts": [],
+     "group": "",
+     "vnum_blocks": []
+    },
+    "b": {
+     "version": "1.0.0",
+     "api": ">=1 <2",
+     "permissions": [],
+     "requires": [],
+     "optional": [],
+     "conflicts": [],
+     "group": "",
+     "vnum_blocks": []
+    }
+   }
+  },
+  "expect": {
+   "order": [
+    "b",
+    "a"
+   ],
+   "rejected": {}
+  }
+ },
+ {
+  "name": "equal rank sorts by id",
+  "input": {
+   "api_level": 1,
+   "core": {},
+   "state": {
+    "format": 1,
+    "revision": 1,
+    "addons": {
+     "c": {
+      "version": "1.0.0",
+      "state": "active",
+      "blocks": [],
+      "approved_permissions": []
+     },
+     "b": {
+      "version": "1.0.0",
+      "state": "active",
+      "blocks": [],
+      "approved_permissions": []
+     },
+     "a": {
+      "version": "1.0.0",
+      "state": "active",
+      "blocks": [],
+      "approved_permissions": []
+     }
+    }
+   },
+   "manifests": {
+    "a": {
+     "version": "1.0.0",
+     "api": ">=1 <2",
+     "permissions": [],
+     "requires": [],
+     "optional": [],
+     "conflicts": [],
+     "group": "",
+     "vnum_blocks": []
+    },
+    "b": {
+     "version": "1.0.0",
+     "api": ">=1 <2",
+     "permissions": [],
+     "requires": [],
+     "optional": [],
+     "conflicts": [],
+     "group": "",
+     "vnum_blocks": []
+    },
+    "c": {
+     "version": "1.0.0",
+     "api": ">=1 <2",
+     "permissions": [],
+     "requires": [],
+     "optional": [],
+     "conflicts": [],
+     "group": "",
+     "vnum_blocks": []
+    }
+   }
+  },
+  "expect": {
+   "order": [
+    "a",
+    "b",
+    "c"
+   ],
+   "rejected": {}
+  }
+ },
+ {
+  "name": "missing dependency refuses the addon",
+  "input": {
+   "api_level": 1,
+   "core": {},
+   "state": {
+    "format": 1,
+    "revision": 1,
+    "addons": {
+     "a": {
+      "version": "1.0.0",
+      "state": "active",
+      "blocks": [],
+      "approved_permissions": []
+     }
+    }
+   },
+   "manifests": {
+    "a": {
+     "version": "1.0.0",
+     "api": ">=1 <2",
+     "permissions": [],
+     "requires": [
+      {
+       "id": "b",
+       "version": ">=1"
+      }
+     ],
+     "optional": [],
+     "conflicts": [],
+     "group": "",
+     "vnum_blocks": []
+    }
+   }
+  },
+  "expect": {
+   "order": [],
+   "rejected": {
+    "a": "dependency"
+   }
+  }
+ },
+ {
+  "name": "a refused dependency pulls its dependants",
+  "input": {
+   "api_level": 1,
+   "core": {},
+   "state": {
+    "format": 1,
+    "revision": 1,
+    "addons": {
+     "a": {
+      "version": "1.0.0",
+      "state": "active",
+      "blocks": [],
+      "approved_permissions": []
+     },
+     "b": {
+      "version": "1.0.0",
+      "state": "active",
+      "blocks": [],
+      "approved_permissions": []
+     },
+     "c": {
+      "version": "1.0.0",
+      "state": "active",
+      "blocks": [],
+      "approved_permissions": []
+     }
+    }
+   },
+   "manifests": {
+    "a": {
+     "version": "1.0.0",
+     "api": ">=1 <2",
+     "permissions": [],
+     "requires": [
+      {
+       "id": "b",
+       "version": ">=1"
+      }
+     ],
+     "optional": [],
+     "conflicts": [],
+     "group": "",
+     "vnum_blocks": []
+    },
+    "b": {
+     "version": "1.0.0",
+     "api": ">=1 <2",
+     "permissions": [],
+     "requires": [
+      {
+       "id": "c",
+       "version": ">=1"
+      }
+     ],
+     "optional": [],
+     "conflicts": [],
+     "group": "",
+     "vnum_blocks": []
+    },
+    "c": {
+     "version": "1.0.0",
+     "api": ">=2",
+     "permissions": [],
+     "requires": [],
+     "optional": [],
+     "conflicts": [],
+     "group": "",
+     "vnum_blocks": []
+    }
+   }
+  },
+  "expect": {
+   "order": [],
+   "rejected": {
+    "a": "dependency",
+    "b": "dependency",
+    "c": "api"
+   }
+  }
+ },
+ {
+  "name": "dependency version outside the range",
+  "input": {
+   "api_level": 1,
+   "core": {},
+   "state": {
+    "format": 1,
+    "revision": 1,
+    "addons": {
+     "a": {
+      "version": "1.0.0",
+      "state": "active",
+      "blocks": [],
+      "approved_permissions": []
+     },
+     "b": {
+      "version": "2.0.0",
+      "state": "active",
+      "blocks": [],
+      "approved_permissions": []
+     }
+    }
+   },
+   "manifests": {
+    "a": {
+     "version": "1.0.0",
+     "api": ">=1 <2",
+     "permissions": [],
+     "requires": [
+      {
+       "id": "b",
+       "version": ">=1 <2"
+      }
+     ],
+     "optional": [],
+     "conflicts": [],
+     "group": "",
+     "vnum_blocks": []
+    },
+    "b": {
+     "version": "2.0.0",
+     "api": ">=1 <2",
+     "permissions": [],
+     "requires": [],
+     "optional": [],
+     "conflicts": [],
+     "group": "",
+     "vnum_blocks": []
+    }
+   }
+  },
+  "expect": {
+   "order": [
+    "b"
+   ],
+   "rejected": {
+    "a": "dependency"
+   }
+  }
+ },
+ {
+  "name": "core dependency is met",
+  "input": {
+   "api_level": 1,
+   "core": {
+    "core.costume": "1.2.0"
+   },
+   "state": {
+    "format": 1,
+    "revision": 1,
+    "addons": {
+     "a": {
+      "version": "1.0.0",
+      "state": "active",
+      "blocks": [],
+      "approved_permissions": []
+     }
+    }
+   },
+   "manifests": {
+    "a": {
+     "version": "1.0.0",
+     "api": ">=1 <2",
+     "permissions": [],
+     "requires": [
+      {
+       "id": "core.costume",
+       "version": ">=1"
+      }
+     ],
+     "optional": [],
+     "conflicts": [],
+     "group": "",
+     "vnum_blocks": []
+    }
+   }
+  },
+  "expect": {
+   "order": [
+    "a"
+   ],
+   "rejected": {}
+  }
+ },
+ {
+  "name": "core dependency is missing",
+  "input": {
+   "api_level": 1,
+   "core": {},
+   "state": {
+    "format": 1,
+    "revision": 1,
+    "addons": {
+     "a": {
+      "version": "1.0.0",
+      "state": "active",
+      "blocks": [],
+      "approved_permissions": []
+     }
+    }
+   },
+   "manifests": {
+    "a": {
+     "version": "1.0.0",
+     "api": ">=1 <2",
+     "permissions": [],
+     "requires": [
+      {
+       "id": "core.costume",
+       "version": ">=1"
+      }
+     ],
+     "optional": [],
+     "conflicts": [],
+     "group": "",
+     "vnum_blocks": []
+    }
+   }
+  },
+  "expect": {
+   "order": [],
+   "rejected": {
+    "a": "dependency"
+   }
+  }
+ },
+ {
+  "name": "core dependency has the wrong version",
+  "input": {
+   "api_level": 1,
+   "core": {
+    "core.costume": "1.2.0"
+   },
+   "state": {
+    "format": 1,
+    "revision": 1,
+    "addons": {
+     "a": {
+      "version": "1.0.0",
+      "state": "active",
+      "blocks": [],
+      "approved_permissions": []
+     }
+    }
+   },
+   "manifests": {
+    "a": {
+     "version": "1.0.0",
+     "api": ">=1 <2",
+     "permissions": [],
+     "requires": [
+      {
+       "id": "core.costume",
+       "version": ">=2"
+      }
+     ],
+     "optional": [],
+     "conflicts": [],
+     "group": "",
+     "vnum_blocks": []
+    }
+   }
+  },
+  "expect": {
+   "order": [],
+   "rejected": {
+    "a": "dependency"
+   }
+  }
+ },
+ {
+  "name": "requires cycle refuses everyone on it",
+  "input": {
+   "api_level": 1,
+   "core": {},
+   "state": {
+    "format": 1,
+    "revision": 1,
+    "addons": {
+     "a": {
+      "version": "1.0.0",
+      "state": "active",
+      "blocks": [],
+      "approved_permissions": []
+     },
+     "b": {
+      "version": "1.0.0",
+      "state": "active",
+      "blocks": [],
+      "approved_permissions": []
+     },
+     "c": {
+      "version": "1.0.0",
+      "state": "active",
+      "blocks": [],
+      "approved_permissions": []
+     }
+    }
+   },
+   "manifests": {
+    "a": {
+     "version": "1.0.0",
+     "api": ">=1 <2",
+     "permissions": [],
+     "requires": [
+      {
+       "id": "b",
+       "version": ">=1"
+      }
+     ],
+     "optional": [],
+     "conflicts": [],
+     "group": "",
+     "vnum_blocks": []
+    },
+    "b": {
+     "version": "1.0.0",
+     "api": ">=1 <2",
+     "permissions": [],
+     "requires": [
+      {
+       "id": "a",
+       "version": ">=1"
+      }
+     ],
+     "optional": [],
+     "conflicts": [],
+     "group": "",
+     "vnum_blocks": []
+    },
+    "c": {
+     "version": "1.0.0",
+     "api": ">=1 <2",
+     "permissions": [],
+     "requires": [],
+     "optional": [],
+     "conflicts": [],
+     "group": "",
+     "vnum_blocks": []
+    }
+   }
+  },
+  "expect": {
+   "order": [
+    "c"
+   ],
+   "rejected": {
+    "a": "cycle",
+    "b": "cycle"
+   }
+  }
+ },
+ {
+  "name": "optional orders when the target loads",
+  "input": {
+   "api_level": 1,
+   "core": {},
+   "state": {
+    "format": 1,
+    "revision": 1,
+    "addons": {
+     "a": {
+      "version": "1.0.0",
+      "state": "active",
+      "blocks": [],
+      "approved_permissions": []
+     },
+     "b": {
+      "version": "1.0.0",
+      "state": "active",
+      "blocks": [],
+      "approved_permissions": []
+     }
+    }
+   },
+   "manifests": {
+    "a": {
+     "version": "1.0.0",
+     "api": ">=1 <2",
+     "permissions": [],
+     "requires": [],
+     "optional": [
+      {
+       "id": "b",
+       "version": ">=1"
+      }
+     ],
+     "conflicts": [],
+     "group": "",
+     "vnum_blocks": []
+    },
+    "b": {
+     "version": "1.0.0",
+     "api": ">=1 <2",
+     "permissions": [],
+     "requires": [],
+     "optional": [],
+     "conflicts": [],
+     "group": "",
+     "vnum_blocks": []
+    }
+   }
+  },
+  "expect": {
+   "order": [
+    "b",
+    "a"
+   ],
+   "rejected": {}
+  }
+ },
+ {
+  "name": "optional without the target is ignored",
+  "input": {
+   "api_level": 1,
+   "core": {},
+   "state": {
+    "format": 1,
+    "revision": 1,
+    "addons": {
+     "a": {
+      "version": "1.0.0",
+      "state": "active",
+      "blocks": [],
+      "approved_permissions": []
+     }
+    }
+   },
+   "manifests": {
+    "a": {
+     "version": "1.0.0",
+     "api": ">=1 <2",
+     "permissions": [],
+     "requires": [],
+     "optional": [
+      {
+       "id": "b",
+       "version": ">=1"
+      }
+     ],
+     "conflicts": [],
+     "group": "",
+     "vnum_blocks": []
+    }
+   }
+  },
+  "expect": {
+   "order": [
+    "a"
+   ],
+   "rejected": {}
+  }
+ },
+ {
+  "name": "an optional edge that would close a cycle is dropped",
+  "input": {
+   "api_level": 1,
+   "core": {},
+   "state": {
+    "format": 1,
+    "revision": 1,
+    "addons": {
+     "a": {
+      "version": "1.0.0",
+      "state": "active",
+      "blocks": [],
+      "approved_permissions": []
+     },
+     "b": {
+      "version": "1.0.0",
+      "state": "active",
+      "blocks": [],
+      "approved_permissions": []
+     }
+    }
+   },
+   "manifests": {
+    "a": {
+     "version": "1.0.0",
+     "api": ">=1 <2",
+     "permissions": [],
+     "requires": [
+      {
+       "id": "b",
+       "version": ">=1"
+      }
+     ],
+     "optional": [],
+     "conflicts": [],
+     "group": "",
+     "vnum_blocks": []
+    },
+    "b": {
+     "version": "1.0.0",
+     "api": ">=1 <2",
+     "permissions": [],
+     "requires": [],
+     "optional": [
+      {
+       "id": "a",
+       "version": ">=1"
+      }
+     ],
+     "conflicts": [],
+     "group": "",
+     "vnum_blocks": []
+    }
+   }
+  },
+  "expect": {
+   "order": [
+    "b",
+    "a"
+   ],
+   "rejected": {}
+  }
+ },
+ {
+  "name": "second addon of a group is refused",
+  "input": {
+   "api_level": 1,
+   "core": {},
+   "state": {
+    "format": 1,
+    "revision": 1,
+    "addons": {
+     "a": {
+      "version": "1.0.0",
+      "state": "active",
+      "blocks": [],
+      "approved_permissions": []
+     },
+     "b": {
+      "version": "1.0.0",
+      "state": "active",
+      "blocks": [],
+      "approved_permissions": []
+     }
+    }
+   },
+   "manifests": {
+    "a": {
+     "version": "1.0.0",
+     "api": ">=1 <2",
+     "permissions": [],
+     "requires": [],
+     "optional": [],
+     "conflicts": [],
+     "group": "costume",
+     "vnum_blocks": []
+    },
+    "b": {
+     "version": "1.0.0",
+     "api": ">=1 <2",
+     "permissions": [],
+     "requires": [],
+     "optional": [],
+     "conflicts": [],
+     "group": "costume",
+     "vnum_blocks": []
+    }
+   }
+  },
+  "expect": {
+   "order": [
+    "a"
+   ],
+   "rejected": {
+    "b": "group"
+   }
+  }
+ },
+ {
+  "name": "a right that is not approved",
+  "input": {
+   "api_level": 1,
+   "core": {},
+   "state": {
+    "format": 1,
+    "revision": 1,
+    "addons": {
+     "a": {
+      "version": "1.0.0",
+      "state": "active",
+      "blocks": [],
+      "approved_permissions": [
+       "data.texts"
+      ]
+     }
+    }
+   },
+   "manifests": {
+    "a": {
+     "version": "1.0.0",
+     "api": ">=1 <2",
+     "permissions": [
+      "data.texts",
+      "item.create"
+     ],
+     "requires": [],
+     "optional": [],
+     "conflicts": [],
+     "group": "",
+     "vnum_blocks": []
+    }
+   }
+  },
+  "expect": {
+   "order": [],
+   "rejected": {
+    "a": "permission"
+   }
+  }
+ },
+ {
+  "name": "all rights approved",
+  "input": {
+   "api_level": 1,
+   "core": {},
+   "state": {
+    "format": 1,
+    "revision": 1,
+    "addons": {
+     "a": {
+      "version": "1.0.0",
+      "state": "active",
+      "blocks": [],
+      "approved_permissions": [
+       "data.texts",
+       "item.create"
+      ]
+     }
+    }
+   },
+   "manifests": {
+    "a": {
+     "version": "1.0.0",
+     "api": ">=1 <2",
+     "permissions": [
+      "item.create"
+     ],
+     "requires": [],
+     "optional": [],
+     "conflicts": [],
+     "group": "",
+     "vnum_blocks": []
+    }
+   }
+  },
+  "expect": {
+   "order": [
+    "a"
+   ],
+   "rejected": {}
+  }
+ },
+ {
+  "name": "conflict with an active addon in the range",
+  "input": {
+   "api_level": 1,
+   "core": {},
+   "state": {
+    "format": 1,
+    "revision": 1,
+    "addons": {
+     "a": {
+      "version": "1.0.0",
+      "state": "active",
+      "blocks": [],
+      "approved_permissions": []
+     },
+     "b": {
+      "version": "1.0.0",
+      "state": "active",
+      "blocks": [],
+      "approved_permissions": []
+     }
+    }
+   },
+   "manifests": {
+    "a": {
+     "version": "1.0.0",
+     "api": ">=1 <2",
+     "permissions": [],
+     "requires": [],
+     "optional": [],
+     "conflicts": [
+      {
+       "id": "b",
+       "version": ">=1 <2"
+      }
+     ],
+     "group": "",
+     "vnum_blocks": []
+    },
+    "b": {
+     "version": "1.0.0",
+     "api": ">=1 <2",
+     "permissions": [],
+     "requires": [],
+     "optional": [],
+     "conflicts": [],
+     "group": "",
+     "vnum_blocks": []
+    }
+   }
+  },
+  "expect": {
+   "order": [
+    "b"
+   ],
+   "rejected": {
+    "a": "conflict"
+   }
+  }
+ },
+ {
+  "name": "conflict outside the version range does not count",
+  "input": {
+   "api_level": 1,
+   "core": {},
+   "state": {
+    "format": 1,
+    "revision": 1,
+    "addons": {
+     "a": {
+      "version": "1.0.0",
+      "state": "active",
+      "blocks": [],
+      "approved_permissions": []
+     },
+     "b": {
+      "version": "2.0.0",
+      "state": "active",
+      "blocks": [],
+      "approved_permissions": []
+     }
+    }
+   },
+   "manifests": {
+    "a": {
+     "version": "1.0.0",
+     "api": ">=1 <2",
+     "permissions": [],
+     "requires": [],
+     "optional": [],
+     "conflicts": [
+      {
+       "id": "b",
+       "version": ">=1 <2"
+      }
+     ],
+     "group": "",
+     "vnum_blocks": []
+    },
+    "b": {
+     "version": "2.0.0",
+     "api": ">=1 <2",
+     "permissions": [],
+     "requires": [],
+     "optional": [],
+     "conflicts": [],
+     "group": "",
+     "vnum_blocks": []
+    }
+   }
+  },
+  "expect": {
+   "order": [
+    "a",
+    "b"
+   ],
+   "rejected": {}
+  }
+ },
+ {
+  "name": "api level does not fit",
+  "input": {
+   "api_level": 1,
+   "core": {},
+   "state": {
+    "format": 1,
+    "revision": 1,
+    "addons": {
+     "a": {
+      "version": "1.0.0",
+      "state": "active",
+      "blocks": [],
+      "approved_permissions": []
+     }
+    }
+   },
+   "manifests": {
+    "a": {
+     "version": "1.0.0",
+     "api": ">=2",
+     "permissions": [],
+     "requires": [],
+     "optional": [],
+     "conflicts": [],
+     "group": "",
+     "vnum_blocks": []
+    }
+   }
+  },
+  "expect": {
+   "order": [],
+   "rejected": {
+    "a": "api"
+   }
+  }
+ },
+ {
+  "name": "vnum block that the state did not assign",
+  "input": {
+   "api_level": 1,
+   "core": {},
+   "state": {
+    "format": 1,
+    "revision": 1,
+    "addons": {
+     "a": {
+      "version": "1.0.0",
+      "state": "active",
+      "blocks": [
+       3
+      ],
+      "approved_permissions": []
+     }
+    }
+   },
+   "manifests": {
+    "a": {
+     "version": "1.0.0",
+     "api": ">=1 <2",
+     "permissions": [],
+     "requires": [],
+     "optional": [],
+     "conflicts": [],
+     "group": "",
+     "vnum_blocks": [
+      3,
+      4
+     ]
+    }
+   }
+  },
+  "expect": {
+   "order": [],
+   "rejected": {
+    "a": "block"
+   }
+  }
+ },
+ {
+  "name": "assigned vnum blocks",
+  "input": {
+   "api_level": 1,
+   "core": {},
+   "state": {
+    "format": 1,
+    "revision": 1,
+    "addons": {
+     "a": {
+      "version": "1.0.0",
+      "state": "active",
+      "blocks": [
+       3,
+       4
+      ],
+      "approved_permissions": []
+     }
+    }
+   },
+   "manifests": {
+    "a": {
+     "version": "1.0.0",
+     "api": ">=1 <2",
+     "permissions": [],
+     "requires": [],
+     "optional": [],
+     "conflicts": [],
+     "group": "",
+     "vnum_blocks": [
+      3,
+      4
+     ]
+    }
+   }
+  },
+  "expect": {
+   "order": [
+    "a"
+   ],
+   "rejected": {}
+  }
+ },
+ {
+  "name": "failed integrity",
+  "input": {
+   "api_level": 1,
+   "core": {},
+   "state": {
+    "format": 1,
+    "revision": 1,
+    "addons": {
+     "a": {
+      "version": "1.0.0",
+      "state": "active",
+      "blocks": [],
+      "approved_permissions": []
+     }
+    }
+   },
+   "manifests": {
+    "a": {
+     "version": "1.0.0",
+     "api": ">=1 <2",
+     "permissions": [],
+     "requires": [],
+     "optional": [],
+     "conflicts": [],
+     "group": "",
+     "vnum_blocks": [],
+     "_integrity": "hash of client/x.py differs"
+    }
+   }
+  },
+  "expect": {
+   "order": [],
+   "rejected": {
+    "a": "integrity"
+   }
+  }
+ },
+ {
+  "name": "an active addon without an unpacked package is refused",
+  "input": {
+   "api_level": 1,
+   "core": {},
+   "state": {
+    "format": 1,
+    "revision": 1,
+    "addons": {
+     "a": {
+      "version": "1.0.0",
+      "state": "active",
+      "blocks": [],
+      "approved_permissions": []
+     },
+     "b": {
+      "version": "1.0.0",
+      "state": "active",
+      "blocks": [],
+      "approved_permissions": []
+     }
+    }
+   },
+   "manifests": {
+    "b": {
+     "version": "1.0.0",
+     "api": ">=1 <2",
+     "permissions": [],
+     "requires": [
+      {
+       "id": "a",
+       "version": ">=1"
+      }
+     ],
+     "optional": [],
+     "conflicts": [],
+     "group": "",
+     "vnum_blocks": []
+    }
+   }
+  },
+  "expect": {
+   "order": [],
+   "rejected": {
+    "a": "integrity",
+    "b": "dependency"
+   }
+  }
+ }
+]

@@ -1,0 +1,3 @@
+# Needed by tools/pack.py, install.py, index.py and the market tools; the other tools use the standard library.
+PyNaCl>=1.5
+zstandard>=0.21

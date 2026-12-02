@@ -1,0 +1,9 @@
+M2MP Addon API
+Copyright (c) 2026 M2MP and contributors
+
+Dependencies that are not part of this project:
+- libsodium (ISC): signature checks in the C++ core.
+- PyNaCl (Apache-2.0) and zstandard (BSD): the Python tools.
+- RapidJSON (MIT): JSON in the C++ core.
+- Lua 5.0 (MIT): shipped under tests/lua only, with its COPYRIGHT file; at run time the host's own Lua is used.
+- PyYAML (MIT): only to run tests/python/test_market_api.py.
