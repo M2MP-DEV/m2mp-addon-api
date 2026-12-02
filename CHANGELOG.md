@@ -4,6 +4,8 @@ All notable changes. Format after Keep a Changelog.
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-02
+
 ### Fixed
 - C++ build without `M2MP_ADDON_RAPIDJSON_DIR`: RapidJSON is fetched from a pinned commit with checksum (the v1.1.0 release no longer compiles with current GCC); CI actions moved to versions that run on Node 24.
 - `test_index.py`: the package with another hash really differs now (it replaced the last byte with 0, which failed about once in 256 runs).
