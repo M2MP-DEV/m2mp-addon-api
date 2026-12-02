@@ -51,7 +51,8 @@ def main() -> int:
         case("accept: the listed package", index.accept(listing, package, keys) == [])
         other = work / "pkg2" / package.name
         other.parent.mkdir()
-        other.write_bytes(package.read_bytes()[:-1] + b"\x00")
+        data = package.read_bytes()
+        other.write_bytes(data[:-1] + bytes([data[-1] ^ 0xFF]))   # always another byte (the last one may already be 0)
         case("accept: a package with another hash is refused", index.accept(listing, other, keys) != [])
         dev_id = json.loads(listing.read_text(encoding="utf-8"))["packages"][0]["signer"]
         banned = work / "ban" / "index.json"
