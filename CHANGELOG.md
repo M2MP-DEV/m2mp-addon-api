@@ -4,6 +4,9 @@ All notable changes. Format after Keep a Changelog.
 
 ## [Unreleased]
 
+### Fixed
+- C++ build without `M2MP_ADDON_RAPIDJSON_DIR`: RapidJSON is fetched from a pinned commit with checksum (the v1.1.0 release no longer compiles with current GCC); CI actions moved to versions that run on Node 24.
+
 ### Added
 - Project skeleton.
 - Index header for hosted marketplaces (serial, validity, key rollover) and per-version fields; `index.py verify --fresh`.

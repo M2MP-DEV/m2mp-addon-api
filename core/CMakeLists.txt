@@ -11,6 +11,7 @@ endif()
 
 set(M2MP_ADDON_SOURCES src/resolve.cpp src/proto_check.cpp src/reload.cpp src/loader.cpp src/events.cpp src/channel.cpp)
 if(M2MP_ADDON_LUA_INCLUDE_DIR)
+  file(TO_CMAKE_PATH "${M2MP_ADDON_LUA_INCLUDE_DIR}" M2MP_ADDON_LUA_INCLUDE_DIR)   # a Windows path with backslashes
   # The quest sandbox needs the host's Lua 5.0 headers; the host links its own Lua library.
   list(APPEND M2MP_ADDON_SOURCES src/lua_sandbox.cpp src/quest_policy.cpp)
 endif()
@@ -25,7 +26,10 @@ if(M2MP_ADDON_RAPIDJSON_DIR)
   target_include_directories(m2mp_addon_core SYSTEM PUBLIC ${M2MP_ADDON_RAPIDJSON_DIR})
 else()
   include(FetchContent)
-  FetchContent_Declare(rapidjson URL https://github.com/Tencent/rapidjson/archive/refs/tags/v1.1.0.tar.gz)
+  # Pinned commit: the v1.1.0 release (2016) no longer compiles with current GCC (GenericStringRef::operator=).
+  FetchContent_Declare(rapidjson
+    URL https://github.com/Tencent/rapidjson/archive/297637bc0a0f00dc504dbc1a47ebdaa577f8ae19.tar.gz
+    URL_HASH SHA256=104f57d1512da80740a3eca7d7b2acee7f749d79dbf15328ad1869c5c962011b)
   FetchContent_GetProperties(rapidjson)
   if(NOT rapidjson_POPULATED)
     FetchContent_Populate(rapidjson)
