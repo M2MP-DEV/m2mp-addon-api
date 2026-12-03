@@ -4,7 +4,7 @@ An addon system for Metin2 server and client sources: signed packages, a manifes
 quests, a message channel between client and server, and a small set of tools to build, check, sign and install
 addons.
 
-**Status:** version 0.2.0 (pre-release), API level 1. Interfaces may still change before 1.0.
+**Status:** version 0.3.0 (pre-release), API level 1. Interfaces may still change before 1.0.
 
 ## What it is
 

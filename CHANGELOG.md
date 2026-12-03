@@ -4,6 +4,16 @@ All notable changes. Format after Keep a Changelog.
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-03
+
+### Added
+- Right `item.look` (review level mid): an addon reads, applies and removes the look of an item through host functions.
+- Client hooks: `AddTab(place, text, factory)` puts addon content into a window of the host; the host, or an addon that
+  owns a window, offers the place with `ProvidePlace(name)`. Without a provider `AddTab` raises `ValueError`.
+
+### Changed
+- Client loader: uses the built-in `_ast` module, so a host's Python library need not ship `ast.py`.
+
 ## [0.2.0] - 2026-12-03
 
 ### Fixed

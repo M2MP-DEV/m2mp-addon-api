@@ -5,6 +5,7 @@
 # function Register(hooks); through `hooks` the addon takes part at fixed places only:
 #   hooks.AddButton(slot, text, callback)   slot: button_minimap, button_quickbar, button_escmenu
 #   hooks.AddWindow(name, factory)          factory() returns the window object (Show, Hide, Close)
+#   hooks.OpenWindow(name)                  shows the addon's window of that name (the client creates it once)
 #   hooks.AddTooltip(callback)              callback(item_vnum) -> list of lines for the item tooltip
 #   hooks.AddInventoryMark(callback)        callback(item_vnum) -> a mark name or None
 #   hooks.AddSetting(text, getter, setter)  a row in the settings window
@@ -26,6 +27,7 @@ SLOTS_BUTTON = ("button_minimap", "button_quickbar", "button_escmenu")
 MAX_ENTRIES = 16        # per addon and kind
 MAX_TEXT = 64
 MAX_ERRORS = 5
+_places = []
 
 _entries = {}           # kind -> [(addon id, slot or None, payload)]
 _loaded = []
@@ -37,11 +39,22 @@ _disabled = set()
 _switched_off = set()   # addons the server switched off (channel message: addon stopped); their entries are hidden
 _sender = [None]        # function(addon id, name, data) of the channel, set by addonchannel
 _trusted = set()
+_opener = [None]        # function(addon id, window name) of the client, shows a window registered with AddWindow
 _reader = [None]        # pack reader: name -> bytes or None; set by the client at start
+
+
+def ProvidePlace(name):
+	"""The host (or an addon that owns a window) offers a place for tabs, for example "wardrobe"."""
+	if name not in _places:
+		_places.append(name)
 
 
 def SetReader(function):
 	_reader[0] = function
+
+
+def SetWindowOpener(function):
+	_opener[0] = function
 
 
 def SetSender(function):
@@ -114,10 +127,22 @@ class Hooks(object):
 			raise ValueError("bad button")
 		self._add("button", slot, (text, callback))
 
+	def AddTab(self, place, text, factory):
+		"""A tab in a window of the host; factory(panel) fills it once and may return what to call each time it
+		is shown. ValueError when nobody provides the place: the addon then opens a window of its own."""
+		if place not in _places or not callable(factory) or not text or len(text) > MAX_TEXT:
+			raise ValueError("bad tab")
+		self._add("tab", place, (text, factory))
+
 	def AddWindow(self, name, factory):
 		if not name or not callable(factory):
 			raise ValueError("bad window")
 		self._add("window", name, factory)
+
+	def OpenWindow(self, name):
+		"""Shows the addon's own window of that name; False when the client has none."""
+		function = _opener[0]
+		return bool(function(self.addon, name)) if function else False
 
 	def AddTooltip(self, callback):
 		if not callable(callback):
@@ -210,9 +235,12 @@ def _read(name):
 
 
 def Load(addon_id):
-	"""Reads addon/<id>/client/main.py from the packs, runs it restricted and calls Register. True when it ran."""
+	"""Reads addon/<id>/client/main.py from the packs, runs it restricted and calls Register. True when it ran; an
+	addon without client code is skipped without an error."""
 	if addon_id in _loaded:
 		return True
+	if _read("addon/%s/client/main.py" % addon_id) is None:
+		return False	# a server-only addon: nothing to run here
 	if not CanRun(addon_id):
 		_errors[addon_id] = "not allowed to run"
 		return False

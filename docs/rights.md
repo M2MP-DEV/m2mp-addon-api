@@ -18,6 +18,9 @@ calls outside the requested rights before the addon is packed.
 
 ## The rights
 
+`item.look` guards host functions only: the library has no item model of its own. A host that offers it checks every
+application itself (kind of item, class, ownership, price) and never takes a value from the client.
+
 <!-- BEGIN rights -->
 | Right | Review level |
 |---|---|
@@ -51,6 +54,7 @@ calls outside the requested rights before the addon is packed.
 | `event.before_equip` | high |
 | `item.create` | high |
 | `item.remove` | high |
+| `item.look` | mid |
 | `gold.change` | high |
 | `ops.data_write` | high |
 | `ops.text_write` | high |

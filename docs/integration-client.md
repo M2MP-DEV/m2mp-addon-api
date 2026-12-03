@@ -27,14 +27,23 @@ packages.
    | Kind | Slot | Payload |
    |---|---|---|
    | `button` | `button_minimap`, `button_quickbar`, `button_escmenu` | `(text, callback)` |
+   | `tab` | a place the host provides (`ProvidePlace`, M2MP: `wardrobe`) | `(text, factory)` |
    | `window` | name | `factory()`, returns an object with `Show`, `Hide`, `Close` |
    | `tooltip` | - | `callback(item_vnum)`, returns lines |
    | `mark` | - | `callback(item_vnum)`, returns a mark name or `None` |
    | `setting` | - | `(text, getter, setter)` |
    | `wiki` | - | path of a wiki file relative to `addon/<id>/` |
 
+   An addon shows its own window with `hooks.OpenWindow(name)`; the client provides that with
+   `addonhooks.SetWindowOpener(function)`, `function(addon id, name)` creates the window once through the factory and
+   shows it.
+
    Call addon callbacks through `addonhooks.Call(id, function, *args)`: an error is caught, kept in `Errors()`, and after
    five errors the addon's entries disappear until the restart.
+**Tabs.** A host that wants addon tabs in a window calls `addonhooks.ProvidePlace("<name>")` before addons load and
+draws `addonhooks.Entries("tab", "<name>")`: each entry is `(text, factory)`. Call `factory(panel)` once through
+`addonhooks.Call` with the host's object for building widgets, and call what it returns each time the tab is shown.
+
 7. **Developer mode.** `addonhooks.SetDeveloperMode(True)` runs untrusted addons, but only while the server you are
    connected to is local (`127.0.0.1`, `10.x`, `192.168.x`, `172.16-31.x` or `localhost`; tell the module with
    `addonhooks.SetServer(host)`). Switch it on from a start argument only, never from a setting or the server.

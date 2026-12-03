@@ -7,8 +7,9 @@
 # double underscore (except __init__ to build a class) or holds such a word in a string is refused before it is
 # compiled: that is the second line against leaving the namespace through object attributes; the first one is
 # the review of the code and the signature (docs/sandbox.md).
-# Works with Python 2.7 (the client) and 3 (tests/python/test_client_hooks.py).
-import ast
+# Works with Python 2.7 (the client) and 3 (tests/python/test_client_hooks.py). Uses the built-in _ast module and not
+# ast.py: a host's Python library need not ship the pure-Python half.
+import _ast as ast
 import sys
 import types
 
@@ -46,10 +47,24 @@ def _string_of(node):
 	return value if isinstance(value, _TEXT) else None
 
 
+def _walk(tree):
+	"""Every node of the tree, the tree first (as ast.walk)."""
+	todo = [tree]
+	while todo:
+		node = todo.pop()
+		yield node
+		for field in getattr(node, "_fields", ()) or ():
+			value = getattr(node, field, None)
+			if isinstance(value, ast.AST):
+				todo.append(value)
+			elif isinstance(value, list):
+				todo.extend(item for item in value if isinstance(item, ast.AST))
+
+
 def Check(source, filename):
 	"""Raises Refused for source that uses double-underscore names; otherwise returns the syntax tree."""
-	tree = ast.parse(source, filename)
-	for node in ast.walk(tree):
+	tree = compile(source, filename, "exec", ast.PyCF_ONLY_AST)
+	for node in _walk(tree):
 		line = getattr(node, "lineno", 0)
 		names = []
 		if isinstance(node, ast.Name):

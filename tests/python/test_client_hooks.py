@@ -51,7 +51,7 @@ check(not [e for e in H.Entries("button") if e[0] == "c"], "its earlier entries 
 check([e[0] for e in H.Entries("button", "button_minimap")] == ["a"], "other addons stay")
 check(H.Load("d") and H.Entries("button", "button_quickbar")[0][1][0] == "D", "a module of the same addon can be imported")
 check(not H.Load("e") and "bad wiki" in H.Errors()["e"], "a wiki path outside the addon is refused")
-check(not H.Load("missing") and "missing" in H.Errors()["missing"], "no main.py: an error, no crash")
+check(not H.Load("missing") and "missing" not in H.Errors(), "no main.py (server-only addon): skipped without an error")
 check(H.LoadAll(["a", "b", "d"]) == ["a", "d"], "LoadAll skips the failing addon")
 # C3: what an addon cannot do
 BAD = {
@@ -81,6 +81,16 @@ for _ in range(4):
 check(not H.Disabled("a") and H.Entries("tooltip"), "four errors: still on")
 H.Call("a", boom)
 check(H.Disabled("a") and not H.Entries("tooltip") and H.Call("a", lambda: 1) is None, "five errors: the hooks stop")
+try:
+	H.Hooks("d").AddTab("somewhere", "T", lambda panel: None)
+	refused = False
+except ValueError:
+	refused = True
+check(refused, "a tab needs a provided place")
+H.ProvidePlace("somewhere")
+H.Hooks("d").AddTab("somewhere", "T", lambda panel: None)
+check(len(H.Entries("tab", "somewhere")) == 1, "the tab is listed at its place")
+
 H.Reset()
 check(H.Loaded() == [] and H.Entries("button") == [], "Reset clears all")
 print("FAILED %d" % len(failures) if failures else "OK")

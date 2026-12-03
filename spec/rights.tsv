@@ -30,6 +30,7 @@ event.before_exchange_item	high
 event.before_equip	high
 item.create	high
 item.remove	high
+item.look	mid
 gold.change	high
 ops.data_write	high
 ops.text_write	high
