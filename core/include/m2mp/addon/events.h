@@ -10,8 +10,11 @@
 
 #include <cstdint>
 #include <map>
+#include <set>
 #include <string>
 #include <vector>
+
+#include <m2mp/addon/resolve.h>
 
 namespace m2mp::addon
 {
@@ -23,6 +26,7 @@ namespace m2mp::addon
 		EventKind kind;
 		const char* fields;      // comma separated: what the quest sees as event.<field>
 		const char* changeable;  // comma separated subset of fields a veto may set
+		bool sent;               // false: planned, the reference host has no trigger yet and Subscribe refuses it
 	};
 
 	// The events the core knows (spec/events.tsv); nullptr for an unknown name.
@@ -31,10 +35,10 @@ namespace m2mp::addon
 
 	struct Value
 	{
-		int64_t number = 0;
+		int64_t integer = 0;   // not "number": game engines define a macro of that name
 		std::string text;
 		Value() {}
-		Value(int64_t n) : number(n) {}
+		Value(int64_t n) : integer(n) {}
 		Value(const std::string& s) : text(s) {}
 	};
 	typedef std::map<std::string, Value> EventArgs;
@@ -46,6 +50,18 @@ namespace m2mp::addon
 		int state = 0;
 		bool playersOnly = true;   // skip bots and companions (the default; a manifest can turn it off)
 	};
+
+	// One subscription of a manifest, for the event it names.
+	struct EventSubscription
+	{
+		std::string event;
+		Subscription sub;   // addon and playersOnly are filled; the host sets quest and state
+	};
+
+	// The subscriptions the manifests declare under "events", for the addons of `order` (the load order of the resolution),
+	// in that order and in the order of each manifest. Addons missing from `manifests` are skipped. Names are not checked
+	// here: EventBus::Subscribe refuses an unknown one.
+	std::vector<EventSubscription> CollectSubscriptions(const std::vector<std::string>& order, const std::map<std::string, Manifest>& manifests);
 
 	enum class RunStatus { Ok, Error, Busy };   // Busy: a quest of the character is running; a notify is left out and counted
 
@@ -89,9 +105,15 @@ namespace m2mp::addon
 		// Removes every subscription of an add-on (switched off, reloaded).
 		void RemoveAddon(const std::string& addon);
 		void Clear();
+		// The emergency brake (docs/brake.md): a suspended add-on's subscriptions stay but are skipped, without cost and without
+		// being counted, until Resume.
+		void Suspend(const std::string& addon) { m_suspended.insert(addon); }
+		void Resume(const std::string& addon) { m_suspended.erase(addon); }
+		bool IsSuspended(const std::string& addon) const { return m_suspended.count(addon) != 0; }
 		bool HasSubscribers(const std::string& event) const;
 
-		FireResult Fire(const std::string& event, uint32_t actor, const EventArgs& args);
+		// onlyAddon: when not empty, only that addon's subscriptions run (the event `message` goes to the addon the message belongs to).
+		FireResult Fire(const std::string& event, uint32_t actor, const EventArgs& args, const std::string& onlyAddon = std::string());
 
 		// Time and errors per add-on and event (cleared by TakeStats), for the status file.
 		std::map<std::pair<std::string, std::string>, EventStats> TakeStats();
@@ -99,6 +121,7 @@ namespace m2mp::addon
 	private:
 		IEventHost& m_host;
 		std::map<std::string, std::vector<Subscription>> m_subs;
+		std::set<std::string> m_suspended;
 		std::map<std::pair<std::string, std::string>, EventStats> m_stats;
 	};
 }

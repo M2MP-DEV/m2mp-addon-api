@@ -9,6 +9,7 @@
 #include <string>
 #include <vector>
 
+#include <m2mp/addon/brake.h>
 #include <m2mp/addon/host.h>
 #include <m2mp/addon/lua_sandbox.h>
 
@@ -46,7 +47,7 @@ namespace m2mp::addon
 		void BeforeResume(lua_State* co, const std::string& questName);
 		void Closed(lua_State* co);
 
-		// A run that ended in an error. Returns true when this error stopped the addon (more than the budget in a minute).
+		// A run that ended in an error, counted by the emergency brake (docs/brake.md): returns true when this error stopped the addon.
 		bool OnError(const std::string& questName, const char* what);
 
 		// Loads the state file of an addon quest (what qc wrote: the state table and every function of the quest) into the
@@ -61,6 +62,15 @@ namespace m2mp::addon
 		// Stops every addon: their quests no longer run until the restart.
 		void StopAll();
 
+		// The brake that counts the errors: the host's own (shared with the other parts that feed it) or, by default, one of the
+		// policy with errorsPerMinute errors in 60 seconds. Call before the first quest runs.
+		void SetBrake(Brake* brake) { m_brake = brake ? brake : &m_ownBrake; }
+		Brake& GetBrake() { return *m_brake; }
+		// The brake stopped the addon (here or on another core): its quests no longer run. False for an addon the policy does not know.
+		bool Stop(const std::string& addonId);
+		// The operator switched it on again: its quests run again. False for an addon the policy does not know.
+		bool Resume(const std::string& addonId);
+
 		// A condition of a quest, run in a coroutine of L in the addon's environment; true when it holds.
 		bool Condition(lua_State* L, const std::string& questName, const char* code, int size);
 
@@ -69,7 +79,6 @@ namespace m2mp::addon
 		{
 			lua::EnvSpec spec;
 			int envRef = 0;
-			std::vector<long long> errors;
 			bool stopped = false;
 		};
 		State* Find(const std::string& questName, std::string* id);
@@ -78,7 +87,8 @@ namespace m2mp::addon
 
 		IHost& m_host;
 		long m_limit;
-		int m_budget;
+		Brake m_ownBrake;
+		Brake* m_brake;
 		std::map<std::string, State> m_addons;
 	};
 }

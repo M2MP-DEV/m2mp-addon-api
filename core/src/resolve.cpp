@@ -377,6 +377,217 @@ namespace m2mp::addon
 			return parent.HasMember(key) && parent[key].IsString() ? parent[key].GetString() : fallback;
 		}
 
+		bool Events(const rapidjson::Value& parent, std::vector<EventDecl>& out)
+		{
+			if (!parent.HasMember("events"))
+				return true;
+			const rapidjson::Value& list = parent["events"];
+			if (!list.IsArray())
+				return false;
+			for (const rapidjson::Value& item : list.GetArray())
+			{
+				if (!item.IsObject() || !item.HasMember("name") || !item["name"].IsString())
+					return false;
+				EventDecl decl;
+				decl.name = item["name"].GetString();
+				if (item.HasMember("players_only"))
+				{
+					if (!item["players_only"].IsBool())
+						return false;
+					decl.playersOnly = item["players_only"].GetBool();
+				}
+				out.push_back(decl);
+			}
+			return true;
+		}
+
+		bool Messages(const rapidjson::Value& parent, std::vector<MessageDef>& out, std::string& error)
+		{
+			if (!parent.HasMember("messages"))
+				return true;
+			const rapidjson::Value& list = parent["messages"];
+			if (!list.IsObject())
+			{
+				error = "messages: expected an object";
+				return false;
+			}
+			for (auto it = list.MemberBegin(); it != list.MemberEnd(); ++it)
+			{
+				MessageDef def;
+				def.name = it->name.GetString();
+				const rapidjson::Value& body = it->value;
+				const std::string dir = body.IsObject() ? Text(body, "dir") : "";
+				if (dir != "cg" && dir != "gc")
+				{
+					error = "messages." + def.name + ": dir must be cg or gc";
+					return false;
+				}
+				def.dir = dir == "cg" ? Direction::ToServer : Direction::ToClient;
+				if (!body.HasMember("fields") || !body["fields"].IsObject())
+				{
+					error = "messages." + def.name + ": fields must be an object";
+					return false;
+				}
+				const rapidjson::Value& fields = body["fields"];
+				for (auto f = fields.MemberBegin(); f != fields.MemberEnd(); ++f)
+				{
+					FieldDef field;
+					field.name = f->name.GetString();
+					if (!f->value.IsString() || !ParseFieldType(f->value.GetString(), field))
+					{
+						error = "messages." + def.name + "." + field.name + ": unknown field type";
+						return false;
+					}
+					def.fields.push_back(field);
+				}
+				out.push_back(def);
+			}
+			return true;
+		}
+
+		bool IsKeyName(const std::string& name)
+		{
+			if (name.empty() || name.size() > 32 || name[0] < 'a' || name[0] > 'z')
+				return false;
+			for (char c : name)
+				if (!((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '_'))
+					return false;
+			return true;
+		}
+
+		bool Store(const rapidjson::Value& parent, StoreDecl& out, std::string& error)
+		{
+			if (parent.HasMember("store_version"))
+			{
+				const rapidjson::Value& v = parent["store_version"];
+				if (!v.IsInt() || v.GetInt() < 1)
+				{
+					error = "store_version: expected a whole number of at least 1";
+					return false;
+				}
+				out.version = v.GetInt();
+			}
+			if (parent.HasMember("store"))
+			{
+				const rapidjson::Value& store = parent["store"];
+				if (!store.IsObject())
+				{
+					error = "store: expected an object";
+					return false;
+				}
+				for (auto area = store.MemberBegin(); area != store.MemberEnd(); ++area)
+				{
+					StoreArea which;
+					if (!ParseStoreArea(area->name.GetString(), which) || !area->value.IsObject())
+					{
+						error = std::string("store.") + area->name.GetString() + ": unknown area or not an object";
+						return false;
+					}
+					if (area->value.MemberCount() > STORE_MAX_KEYS)
+					{
+						error = std::string("store.") + area->name.GetString() + ": too many keys";
+						return false;
+					}
+					unsigned total = 0;
+					for (auto key = area->value.MemberBegin(); key != area->value.MemberEnd(); ++key)
+					{
+						const std::string where = std::string("store.") + area->name.GetString() + "." + key->name.GetString();
+						StoreKeyDecl decl;
+						decl.name = key->name.GetString();
+						const std::string type = key->value.IsObject() ? Text(key->value, "type") : "";
+						if (!IsKeyName(decl.name))
+						{
+							error = where + ": bad key name";
+							return false;
+						}
+						if (type == "int") decl.type = StoreType::Int;
+						else if (type == "string") decl.type = StoreType::String;
+						else if (type == "bitset") decl.type = StoreType::Bitset;
+						else if (type == "json") decl.type = StoreType::Json;
+						else
+						{
+							error = where + ": unknown type";
+							return false;
+						}
+						decl.maxBytes = StoreDefaultMaxBytes(decl.type);
+						if (key->value.HasMember("max_bytes"))
+						{
+							const rapidjson::Value& m = key->value["max_bytes"];
+							if (!m.IsInt() || m.GetInt() < 1 || m.GetInt() > STORE_MAX_VALUE_BYTES)
+							{
+								error = where + ": max_bytes must be 1 to 65536";
+								return false;
+							}
+							decl.maxBytes = static_cast<unsigned>(m.GetInt());
+						}
+						total += decl.maxBytes;
+						out.keys[static_cast<int>(which)].push_back(decl);
+					}
+					if (total > STORE_MAX_BYTES_PER_ADDON)
+					{
+						error = std::string("store.") + area->name.GetString() + ": max_bytes add up to more than 262144";
+						return false;
+					}
+				}
+			}
+			if (parent.HasMember("store_convert"))
+			{
+				const rapidjson::Value& list = parent["store_convert"];
+				if (!list.IsArray())
+				{
+					error = "store_convert: expected an array";
+					return false;
+				}
+				for (const rapidjson::Value& item : list.GetArray())
+				{
+					StoreConvertStep step;
+					StoreArea which;
+					if (!item.IsObject() || !item.HasMember("from") || !item["from"].IsInt() || !ParseStoreArea(Text(item, "area"), which))
+					{
+						error = "store_convert: a step needs from and area";
+						return false;
+					}
+					step.from = item["from"].GetInt();
+					step.area = which;
+					if (step.from < 1 || step.from >= out.version)
+					{
+						error = "store_convert: from must be at least 1 and below store_version";
+						return false;
+					}
+					for (const StoreConvertStep& other : out.steps)
+						if (other.from == step.from && other.area == step.area)
+						{
+							error = "store_convert: one step for each from and area";
+							return false;
+						}
+					if (item.HasMember("rename"))
+					{
+						if (!item["rename"].IsObject())
+						{
+							error = "store_convert: rename must be an object";
+							return false;
+						}
+						for (auto r = item["rename"].MemberBegin(); r != item["rename"].MemberEnd(); ++r)
+						{
+							if (!r->value.IsString() || !IsKeyName(r->name.GetString()) || !IsKeyName(r->value.GetString()))
+							{
+								error = "store_convert: rename maps a key name to a key name";
+								return false;
+							}
+							step.rename.push_back(std::make_pair(std::string(r->name.GetString()), std::string(r->value.GetString())));
+						}
+					}
+					if (item.HasMember("drop") && !StringList(item, "drop", step.drop))
+					{
+						error = "store_convert: drop must be a list of key names";
+						return false;
+					}
+					out.steps.push_back(step);
+				}
+			}
+			return true;
+		}
+
 		bool IntList(const rapidjson::Value& parent, const char* key, std::vector<int>& out)
 		{
 			if (!parent.HasMember(key))
@@ -421,6 +632,13 @@ namespace m2mp::addon
 			error = "a list has the wrong form";
 			return false;
 		}
+		if (!Events(doc, out.events))
+		{
+			error = "events has the wrong form";
+			return false;
+		}
+		if (!Messages(doc, out.messages, error) || !Store(doc, out.store, error))
+			return false;
 		return true;
 	}
 

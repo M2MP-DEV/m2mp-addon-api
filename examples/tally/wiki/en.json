@@ -1,0 +1,13 @@
+{
+  "entries": [
+    {
+      "category": "Addons",
+      "title": "Tally",
+      "text": "Tally counts how often a character logged in and how many monsters it defeated. Ask the villager in the first village for \"My tally\" to see the numbers."
+    }
+  ],
+  "guide": {
+    "title": "Tally",
+    "text": "Tally is the example of the addon tutorial: two quests in one file, two events and two values per character in the addon's data store."
+  }
+}

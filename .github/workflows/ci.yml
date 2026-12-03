@@ -21,6 +21,7 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - run: python tests/python/test_client_hooks.py
+      - run: python tests/python/test_client_channel.py
   cpp:
     runs-on: ${{ matrix.os }}
     strategy:
@@ -42,4 +43,4 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - run: python tools/gen_docs.py --check
-      - run: python tools/check.py examples/hello
+      - run: for d in examples/*/; do python tools/check.py "$d" || exit 1; done

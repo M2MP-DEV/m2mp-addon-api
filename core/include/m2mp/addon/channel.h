@@ -39,6 +39,7 @@ namespace m2mp::addon
 
 	struct Field
 	{
+		FieldType kind = FieldType::U8;   // set by Decode: tells a number, a text and a list apart when the value is empty or zero
 		int64_t number = 0;
 		std::string text;
 		std::vector<int64_t> list;
@@ -86,6 +87,12 @@ namespace m2mp::addon
 		std::map<uint16_t, Entry> m_sessions;
 		std::map<std::string, uint16_t> m_byAddon;
 	};
+
+	// The channel input for the addons of `order` (the load order of the resolution), taken from the manifests: id, version
+	// and the messages of each. The host sets manifestHash. Addons missing from `manifests` are skipped.
+	struct Manifest;
+	std::vector<std::pair<SessionEntry, std::vector<MessageDef>>> ChannelAddons(const std::vector<std::string>& order,
+		const std::map<std::string, Manifest>& manifests);
 
 	// A token bucket per key: `rate` tokens per second, at most `burst` at once.
 	class RateLimiter

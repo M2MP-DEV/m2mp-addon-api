@@ -10,12 +10,18 @@ lua="$here/vendor/lua-5.0.3"
 out=$(mktemp -d)
 trap 'rm -rf "$out"' EXIT
 for f in "$lua"/src/*.c "$lua"/src/lib/*.c; do
-	${CC:-cc} -w -fno-strict-aliasing -I"$lua/include" -I"$lua/src" -c "$f" -o "$out/$(basename "$f").o"
+	${CC:-cc} -w -O2 -fno-strict-aliasing -I"$lua/include" -I"$lua/src" -c "$f" -o "$out/$(basename "$f").o"
 done
 ${CC:-cc} -w -I"$lua/include" -o "$out/hook_test" "$here/hook_test.c" "$out"/*.o -lm
 "$out/hook_test"
 for t in sandbox_test policy_test; do
 	${CXX:-c++} -std=c++17 -w -I"$lua/include" -I"$root/core/include" -o "$out/$t" "$here/$t.cpp" \
-		"$root/core/src/lua_sandbox.cpp" "$root/core/src/quest_policy.cpp" "$out"/*.o -lm
+		"$root/core/src/lua_sandbox.cpp" "$root/core/src/quest_policy.cpp" "$root/core/src/brake.cpp" "$out"/*.o -lm
 	"$out/$t"
 done
+# optional: the micro-benchmark behind the brake defaults (docs/brake.md), about 10 seconds:  BENCH=1 sh tests/lua/run.sh
+if [ -n "$BENCH" ]; then
+	${CXX:-c++} -std=c++17 -O2 -w -I"$lua/include" -I"$root/core/include" -o "$out/bench_brake" "$here/bench_brake.cpp" \
+		"$root/core/src/lua_sandbox.cpp" "$root/core/src/quest_policy.cpp" "$root/core/src/brake.cpp" "$root/core/src/events.cpp" "$out"/*.o -lm
+	"$out/bench_brake"
+fi

@@ -9,6 +9,8 @@
 #   hooks.AddInventoryMark(callback)        callback(item_vnum) -> a mark name or None
 #   hooks.AddSetting(text, getter, setter)  a row in the settings window
 #   hooks.AddWiki(path)                     wiki file of the addon, relative to addon/<id>/
+#   hooks.AddMessageHandler(callback)       callback(name, data) for the messages of the addon channel (addonchannel.py)
+#   hooks.Send(name, data)                  sends a message of the addon to the server through the channel
 # The places of the interface ask Entries(kind[, slot]) and draw what they find; an addon cannot reach further.
 # Modules are read from the packs (pack.Get) and run in their own restricted namespace (addonloader.py).
 # An addon runs only when its pack is cleared (Trust, after the signature check of the marketplace key ring and
@@ -32,12 +34,18 @@ _developer_mode = [False]
 _server_local = [False]
 _failures = {}          # addon id -> number of errors in this session
 _disabled = set()
+_switched_off = set()   # addons the server switched off (channel message: addon stopped); their entries are hidden
+_sender = [None]        # function(addon id, name, data) of the channel, set by addonchannel
 _trusted = set()
 _reader = [None]        # pack reader: name -> bytes or None; set by the client at start
 
 
 def SetReader(function):
 	_reader[0] = function
+
+
+def SetSender(function):
+	_sender[0] = function
 
 
 def SetDeveloperMode(on):
@@ -131,10 +139,46 @@ class Hooks(object):
 			raise ValueError("bad wiki path")
 		self._add("wiki", None, path)
 
+	def AddMessageHandler(self, callback):
+		if not callable(callback):
+			raise ValueError("bad message handler")
+		self._add("message", None, callback)
+
+	def Send(self, name, data):
+		"""Sends one of the addon's own messages to the server; False while the channel is not ready."""
+		function = _sender[0]
+		return bool(function(self.addon, name, data)) if function else False
+
 
 def Entries(kind, slot=None):
 	"""What the addons registered for a kind (and slot): [(addon id, payload)] in registration order."""
-	return [(a, p) for a, s, p in _entries.get(kind, []) if (slot is None or s == slot) and a not in _disabled]
+	return [(a, p) for a, s, p in _entries.get(kind, []) if (slot is None or s == slot) and a not in _disabled and a not in _switched_off]
+
+
+def SwitchOff(addon_id):
+	"""The server switched the addon off (emergency brake): its entries are hidden and it gets no more messages until Reset()."""
+	_switched_off.add(addon_id)
+
+
+def SwitchOnAll():
+	"""A new session table: the server says again which addons are switched off."""
+	_switched_off.clear()
+
+
+def SwitchedOff(addon_id):
+	return addon_id in _switched_off
+
+
+def on_message(addon_id, name, data):
+	"""A message of the channel for the addon: calls the handlers the addon registered, and only those. Returns the number of calls."""
+	if addon_id in _switched_off:
+		return 0
+	calls = 0
+	for owner, handler in Entries("message"):
+		if owner == addon_id:
+			Call(addon_id, handler, name, data)
+			calls += 1
+	return calls
 
 
 def Errors():
@@ -152,6 +196,12 @@ def Reset():
 	_trusted.clear()
 	_failures.clear()
 	_disabled.clear()
+	_switched_off.clear()
+
+
+def ReadPack(name):
+	"""The bytes of a file of the packs (for example addon/<id>/addon.json), or None."""
+	return _read(name)
 
 
 def _read(name):

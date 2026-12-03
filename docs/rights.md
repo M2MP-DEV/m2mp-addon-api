@@ -5,6 +5,19 @@ must look at an addon before a marketplace lists it: `low` automatic checks only
 texts, `high` a reviewer reads all code. The table is `spec/rights.tsv`; the version below is generated from it
 (`tools/gen_docs.py`).
 
+## A right that is not granted
+
+A right stands for the quest functions it unlocks; the host's rights table maps each function to its right (the M2MP game
+core reads it from a tab-separated file with the columns `right` and `function`; the right `base` is for everybody). In the
+environment of an addon quest a function whose right is not approved is not there at all. For example, without
+`item.create` the call `pc.give_item2(27001, 1)` stops that quest run with the Lua error
+``attempt to call field `give_item2' (a nil value)`` (Lua 5.0 wording); `type(pc.give_item2)` is `"nil"`. The error counts for the
+emergency brake (`brake.md`), other quests and addons go on. An addon that needs such a function lists the right in
+`permissions`, and the operator approves it; `tools/check.py` and a quest compiler that knows the rights table warn about
+calls outside the requested rights before the addon is packed.
+
+## The rights
+
 <!-- BEGIN rights -->
 | Right | Review level |
 |---|---|

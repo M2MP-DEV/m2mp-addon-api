@@ -31,6 +31,27 @@
         "world": {"$ref": "#/definitions/store_scope"}
       }
     },
+    "store_version": {"type": "integer", "minimum": 1, "maximum": 1000000},
+    "store_convert": {
+      "type": "array",
+      "maxItems": 64,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["from", "area"],
+        "properties": {
+          "from": {"type": "integer", "minimum": 1, "maximum": 1000000},
+          "area": {"type": "string", "enum": ["player", "account", "world"]},
+          "rename": {
+            "type": "object",
+            "maxProperties": 64,
+            "patternProperties": {"^[a-z][a-z0-9_]{0,31}$": {"type": "string", "pattern": "^[a-z][a-z0-9_]{0,31}$"}},
+            "additionalProperties": false
+          },
+          "drop": {"type": "array", "maxItems": 64, "items": {"type": "string", "pattern": "^[a-z][a-z0-9_]{0,31}$"}}
+        }
+      }
+    },
     "messages": {
       "type": "object",
       "maxProperties": 64,
@@ -51,6 +72,19 @@
         }
       },
       "additionalProperties": false
+    },
+    "events": {
+      "type": "array",
+      "maxItems": 32,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name"],
+        "properties": {
+          "name": {"type": "string", "pattern": "^[a-z][a-z0-9_]{1,31}$"},
+          "players_only": {"type": "boolean"}
+        }
+      }
     },
     "commands": {
       "type": "array",

@@ -1,0 +1,42 @@
+{
+  "id": "tally",
+  "name": "addon.tally.name",
+  "version": "1.0.0",
+  "api": ">=1 <2",
+  "authors": [
+    "M2MP and contributors"
+  ],
+  "license": "MIT",
+  "asset_license": "CC0-1.0",
+  "tracker": "https://example.org/m2mp-addon-api/tally/issues",
+  "source": "https://example.org/m2mp-addon-api/tally",
+  "area": "Example",
+  "permissions": [
+    "data.texts",
+    "data.wiki",
+    "event.login",
+    "event.kill",
+    "store.player"
+  ],
+  "events": [
+    {
+      "name": "login"
+    },
+    {
+      "name": "kill",
+      "players_only": true
+    }
+  ],
+  "store_version": 1,
+  "store": {
+    "player": {
+      "logins": {
+        "type": "int"
+      },
+      "kills": {
+        "type": "int"
+      }
+    }
+  },
+  "restart": "server"
+}

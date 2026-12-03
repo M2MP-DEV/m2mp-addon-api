@@ -1,8 +1,12 @@
-quest addon_hello begin
+quest a_hello__greet begin
 	state start begin
 		-- The villager greets a traveller; the text is addon.hello.dialog (the loader shows it in the player's language).
 		when 9003.chat."Hello" begin
 			say("Welcome, traveller! This greeting comes from an addon.")
+		end
+		-- Subscribed in addon.json under "events": the core calls this after a character logs in.
+		when addon.login begin
+			say("Welcome back!")
 		end
 	end
 end

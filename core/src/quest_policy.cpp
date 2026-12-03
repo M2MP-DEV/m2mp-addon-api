@@ -13,7 +13,7 @@ extern "C"
 namespace m2mp::addon
 {
 	QuestPolicy::QuestPolicy(IHost& host, long instructionLimit, int errorsPerMinute)
-		: m_host(host), m_limit(instructionLimit), m_budget(errorsPerMinute)
+		: m_host(host), m_limit(instructionLimit), m_ownBrake(BrakeConfig{ static_cast<unsigned>(errorsPerMinute), 60, 0, 1 }), m_brake(&m_ownBrake)
 	{
 	}
 
@@ -149,18 +149,31 @@ namespace m2mp::addon
 		State* s = Find(questName, &id);
 		if (!s)
 			return false;
-		const long long now = m_host.NowSeconds();
-		s->errors.push_back(now);
-		while (!s->errors.empty() && now - s->errors.front() > 60)
-			s->errors.erase(s->errors.begin());
 		m_host.Log(LOG_ERROR, "quest " + questName + " of addon " + id + ": " + (what ? what : "error"));
-		if (!s->stopped && static_cast<int>(s->errors.size()) > m_budget)
-		{
-			s->stopped = true;
-			m_host.Log(LOG_ERROR, "the quests of " + id + " are stopped until the restart (more than " + std::to_string(m_budget) + " errors in a minute)");
-			return true;
-		}
-		return false;
+		BrakeStop stop;
+		if (s->stopped || !m_brake->OnError(id, m_host.NowSeconds(), stop))
+			return false;
+		s->stopped = true;
+		m_host.Log(LOG_ERROR, "the quests of " + id + " are stopped until the operator switches them on again (" + stop.reason + ")");
+		return true;
+	}
+
+	bool QuestPolicy::Stop(const std::string& addonId)
+	{
+		auto it = m_addons.find(addonId);
+		if (it == m_addons.end())
+			return false;
+		it->second.stopped = true;
+		return true;
+	}
+
+	bool QuestPolicy::Resume(const std::string& addonId)
+	{
+		auto it = m_addons.find(addonId);
+		if (it == m_addons.end())
+			return false;
+		it->second.stopped = false;
+		return true;
 	}
 
 	bool QuestPolicy::LoadStateFile(lua_State* L, const std::string& questName, const std::string& path, std::string& error)

@@ -72,12 +72,17 @@ int main()
 	host.files["/a/unpacked/broken/1.0.0/addon.json"] = manifest("broken");
 	host.integrity["broken"] = "file differs from the package: x";
 	host.files["/a/unpacked/dev/1.0.0/addon.json"] = manifest("dev");
+	host.files["/a/unpacked/dev/1.0.0/addon.json"] = manifest("dev", ",\"events\":[{\"name\":\"login\"},{\"name\":\"item_acquired\",\"players_only\":false}]");
 	Loader loader(host);
 	loader.Load(state(3, entry("hello") + "," + entry("broken") + "," + entry("dev") + "," + entry("gone") + "," + entry("off", "disabled")));
 	check(loader.Done() && loader.Order().size() == 2, "two addons load");
 	check(loader.IsLoaded("hello") && loader.IsLoaded("dev") && !loader.IsLoaded("broken"), "the broken one does not");
 	check(loader.Addons().size() == 2 && loader.Addons()[1].id == "hello" && loader.Addons()[1].hasQuests, "addons list (hello has a quest folder)");
 	check(loader.ClaimedGroups().count("market") == 1, "a group is claimed");
+	check(loader.Subscriptions().size() == 2 && loader.Subscriptions()[0].event == "login" && loader.Subscriptions()[0].sub.addon == "dev" && loader.Subscriptions()[0].sub.playersOnly
+		&& loader.Subscriptions()[1].event == "item_acquired" && !loader.Subscriptions()[1].sub.playersOnly, "subscriptions of the manifests, in load order");
+	check(loader.Manifests().size() == 2 && loader.Manifests().count("hello") && !loader.Manifests().count("broken")
+		&& loader.ManifestTexts().at("dev") == host.files["/a/unpacked/dev/1.0.0/addon.json"], "manifests and their texts of the loaded addons");
 	const std::string status = host.files["/a/status/ch1_1.json"];
 	check(status.find("\"hello\": {\"result\": \"loaded\"") != std::string::npos, "status: loaded");
 	check(status.find("\"broken\": {\"result\": \"rejected\", \"reason\": \"integrity: file differs") != std::string::npos, "status: refused with the reason");
@@ -92,6 +97,27 @@ int main()
 	check(loader.Order().size() == 2 && !loader.IsLoaded("late"), "a later state does not load more");
 	check(later.find("\"late\": {\"result\": \"pending_restart\"") != std::string::npos && later.find("\"hello\": {\"result\": \"loaded\"") != std::string::npos, "status: the new addon waits for the restart");
 	check(loader.UnpackedDir(loader.Addons()[1]) == "/a/unpacked/hello/1.0.0" && loader.GeneratedDir(7) == "/a/generated/7", "folders");
+
+	EventStats stats; stats.calls = 3; stats.micros = 120; stats.errors = 1; stats.skippedBusy = 2;
+	std::map<std::pair<std::string, std::string>, EventStats> sums;
+	sums[std::make_pair(std::string("hello"), std::string("login"))] = stats;
+	loader.SetEventStats(sums);
+	const std::string timed = host.files["/a/status/ch1_1.json"];
+	check(timed.find("\"events\": {\n    \"hello\": {\"login\": {\"calls\": 3, \"micros\": 120, \"errors\": 1, \"skipped_busy\": 2}}\n  }") != std::string::npos
+		&& timed.find("\"addons\"") != std::string::npos, "status: event time per addon and event");
+	loader.SetEventStats(std::map<std::pair<std::string, std::string>, EventStats>());
+	check(host.files["/a/status/ch1_1.json"].find("\"events\": {}") != std::string::npos, "status: a quiet minute empties the sums");
+
+	std::map<std::string, std::string> stopped;
+	stopped["hello"] = "more than 20 errors in 60 seconds";
+	loader.SetBrakeState(stopped, 1000);
+	const std::string braked = host.files["/a/status/ch1_1.json"];
+	check(braked.find("\"brake\": {\n    \"hello\": {\"reason\": \"more than 20 errors in 60 seconds\", \"at\": 1000}\n  }") != std::string::npos
+		&& braked.find("\"events\"") != std::string::npos, "status: an addon the brake stopped, with reason and time");
+	loader.SetBrakeState(stopped, 2000);
+	check(host.files["/a/status/ch1_1.json"].find("\"at\": 1000") != std::string::npos, "status: the time of the stop stays the first one");
+	loader.SetBrakeState(std::map<std::string, std::string>(), 3000);
+	check(host.files["/a/status/ch1_1.json"].find("\"brake\"") == std::string::npos, "status: switched on again, no brake entry");
 
 	FakeHost host2;
 	Loader bad(host2);

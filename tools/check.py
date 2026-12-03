@@ -43,6 +43,8 @@ NO_ENDING_NAMES = {"LICENSE"}
 PERMISSIONS = {}   # right -> review level, filled from spec/rights.tsv below
 TOP_LEVEL = {"addon.json", "LICENSE", "server", "client", "panel", "i18n", "wiki"}
 ACCOUNT_KEYS = ("player", "account", "world")
+MAX_MESSAGE_BYTES = 4096 - 4   # channel payload (docs/channel.md) without session and message number
+SIMPLE_WIDTH = {"u8": 1, "i8": 1, "u16": 2, "i16": 2, "u32": 4, "i32": 4}
 
 
 def languages() -> list[str]:
@@ -66,7 +68,90 @@ def load_rights() -> dict[str, str]:
 PERMISSIONS.update(load_rights())
 
 
+def load_events() -> dict[str, str]:
+    """event -> right it needs, from spec/events.tsv."""
+    events = {}
+    for line in (SPEC / "events.tsv").read_text(encoding="utf-8").splitlines():
+        if line and not line.startswith("#") and not line.startswith("event\t"):
+            cells = line.split("\t")
+            events[cells[0]] = cells[4]
+    return events
+
+
+EVENTS = load_events()
+
+
+def field_size(text: str) -> int | None:
+    """The largest encoded size in bytes of a field type of the manifest, or None for an invalid type."""
+    if text in SIMPLE_WIDTH:
+        return SIMPLE_WIDTH[text]
+    match = re.fullmatch(r"str([0-9]{1,3})", text)
+    if match and int(match.group(1)) >= 1:
+        return 2 + int(match.group(1))
+    match = re.fullmatch(r"list([0-9]{1,3}):([a-z0-9]+)", text)
+    if match and int(match.group(1)) >= 1 and match.group(2) in SIMPLE_WIDTH:
+        return 2 + int(match.group(1)) * SIMPLE_WIDTH[match.group(2)]
+    return None
+
+
+def check_events(manifest: dict, has: set[str], errors: list[str]) -> None:
+    seen: set[str] = set()
+    for item in manifest.get("events", []):
+        name = item["name"]
+        if name not in EVENTS:
+            errors.append("events: %r is not an event of the core" % name)
+            continue
+        if name in seen:
+            errors.append("events: %r is subscribed twice" % name)
+        seen.add(name)
+        if EVENTS[name] not in has:
+            errors.append("events: subscribing to %r needs the right %s" % (name, EVENTS[name]))
+    if "message" in seen and not any(m["dir"] == "cg" for m in manifest.get("messages", {}).values()):
+        errors.append("events: 'message' needs at least one message with dir 'cg' (to the server)")
+
+
+def check_messages(messages: dict, errors: list[str]) -> None:
+    for name, body in messages.items():
+        total = 0
+        for field, kind in body["fields"].items():
+            size = field_size(kind)
+            if size is None:
+                errors.append("messages.%s.%s: %r is not a field type (u8 u16 u32 i8 i16 i32, str<n>, list<n>:<simple type>, n from 1 to 999)"
+                              % (name, field, kind))
+            else:
+                total += size
+        if total > MAX_MESSAGE_BYTES:
+            errors.append("messages.%s: fields can take %d bytes, the channel carries at most %d" % (name, total, MAX_MESSAGE_BYTES))
+
+
 # --- the part of JSON Schema the two schema files use -------------------------
+
+STORE_MAX_BYTES = 262144   # all declared max_bytes of one area, and the limit of the stored values (docs/store.md)
+STORE_DEFAULT_BYTES = {"int": 8, "string": 255, "bitset": 256, "json": 1024}
+
+
+def check_store(manifest: dict, errors: list[str]) -> None:
+    """Declared sizes of the data store and the conversion steps (the shapes are in the schema)."""
+    store = manifest.get("store", {})
+    version = manifest.get("store_version", 1)
+    for area, keys in store.items():
+        total = sum(k.get("max_bytes", STORE_DEFAULT_BYTES[k["type"]]) for k in keys.values() if isinstance(k, dict) and k.get("type") in STORE_DEFAULT_BYTES)
+        if total > STORE_MAX_BYTES:
+            errors.append("store.%s: the max_bytes add up to %d, the limit is %d" % (area, total, STORE_MAX_BYTES))
+    seen = set()
+    for step in manifest.get("store_convert", []):
+        if not isinstance(step, dict) or not isinstance(step.get("from"), int):
+            continue
+        if step["from"] >= version:
+            errors.append("store_convert: from %d must be below store_version %d" % (step["from"], version))
+        if (step["from"], step.get("area")) in seen:
+            errors.append("store_convert: two steps for from %d and area %s" % (step["from"], step.get("area")))
+        seen.add((step["from"], step.get("area")))
+    if manifest.get("store_convert") and not store:
+        errors.append("store_convert without a declared store")
+    if version > 1 and not store:
+        errors.append("store_version without a declared store")
+
 
 def validate(value, schema: dict, root: dict, where: str, errors: list[str]) -> None:
     if "$ref" in schema:
@@ -121,9 +206,17 @@ def validate(value, schema: dict, root: dict, where: str, errors: list[str]) -> 
                 errors.append("%s: unknown field" % sub)
 
 
-def load_json(path: Path, errors: list[str]):
+def _no_duplicates(pairs):
+    keys = [k for k, _ in pairs]
+    for key in set(keys):
+        if keys.count(key) > 1:
+            raise ValueError("key %r twice" % key)
+    return dict(pairs)
+
+
+def load_json(path: Path, errors: list[str], strict: bool = False):
     try:
-        return json.loads(path.read_text(encoding="utf-8"))
+        return json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=_no_duplicates if strict else None)
     except (OSError, ValueError) as exc:
         errors.append("%s: not valid JSON (%s)" % (path.name, exc))
         return None
@@ -207,7 +300,7 @@ def check_addon(root: Path) -> list[str]:
     manifest_path = root / "addon.json"
     if not manifest_path.is_file():
         return ["addon.json is missing"]
-    manifest = load_json(manifest_path, errors)
+    manifest = load_json(manifest_path, errors, strict=True)
     if manifest is None:
         return errors
     schema = load_json(SPEC / "addon.schema.json", errors)
@@ -250,6 +343,8 @@ def check_addon(root: Path) -> list[str]:
         errors.append("messages need the right net.messages")
     if "net.messages" in has and not messages:
         errors.append("net.messages without messages")
+    check_events(manifest, has, errors)
+    check_messages(messages, errors)
     if commands and "cmd.gm" not in has:
         errors.append("commands need the right cmd.gm")
     for scope in ACCOUNT_KEYS:
@@ -257,6 +352,7 @@ def check_addon(root: Path) -> list[str]:
             errors.append("store.%s is used without the right" % scope)
         if "store." + scope in has and not manifest.get("store", {}).get(scope):
             errors.append("store.%s is a right without a declared store" % scope)
+    check_store(manifest, errors)
     if "client.python" in has and not any(r.startswith("client/") and r.endswith(".py") for r in rels):
         errors.append("client.python without a Python file under client/")
     if any(r.startswith("client/") and r.endswith(".py") for r in rels) and "client.python" not in has:
@@ -266,7 +362,7 @@ def check_addon(root: Path) -> list[str]:
         errors.append("%s need at least one vnum block" % " and ".join(sorted(blocks_needed)))
 
     quests = any(r.startswith("server/quests/") for r in rels)
-    events = any(p.startswith("event.") for p in has)
+    events = any(p.startswith("event.") for p in has) or bool(manifest.get("events"))
     if manifest["restart"] == "none" and (quests or events or messages or commands):
         errors.append("restart 'none' is only for data and text addons (no quests, events, messages or commands)")
 

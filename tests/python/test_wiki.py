@@ -38,7 +38,7 @@ def world(state, wiki_en, wiki_de=None):
     if wiki_de:
         (folder / "wiki" / "de.json").write_text(json.dumps(wiki_de), encoding="utf-8")
     (root / "state.json").write_text(json.dumps({"format": 1, "revision": 1, "addons": {"hello": {
-        "version": "1.0.0", "state": state, "blocks": [], "approved_permissions": ["data.texts", "data.wiki"], "pending": False}}}), encoding="utf-8")
+        "version": "1.0.0", "state": state, "blocks": [], "approved_permissions": ["data.texts", "data.wiki", "event.login"], "pending": False}}}), encoding="utf-8")
     return root
 
 

@@ -3,6 +3,8 @@
 
 #include <algorithm>
 
+#include <m2mp/addon/resolve.h>
+
 namespace m2mp::addon
 {
 	static bool SimpleType(const std::string& t, FieldType& out)
@@ -253,6 +255,7 @@ namespace m2mp::addon
 		for (const FieldDef& f : m.fields)
 		{
 			Field v;
+			v.kind = f.type;
 			if (f.type == FieldType::Str)
 			{
 				unsigned n = (unsigned)r.Number(FieldType::U16);
@@ -289,5 +292,22 @@ namespace m2mp::addon
 			return false;
 		s.tokens -= 1.0;
 		return true;
+	}
+
+	std::vector<std::pair<SessionEntry, std::vector<MessageDef>>> ChannelAddons(const std::vector<std::string>& order,
+		const std::map<std::string, Manifest>& manifests)
+	{
+		std::vector<std::pair<SessionEntry, std::vector<MessageDef>>> out;
+		for (const std::string& id : order)
+		{
+			auto found = manifests.find(id);
+			if (found == manifests.end())
+				continue;
+			SessionEntry entry;
+			entry.addon = id;
+			entry.version = found->second.version;
+			out.push_back(std::make_pair(entry, found->second.messages));
+		}
+		return out;
 	}
 }

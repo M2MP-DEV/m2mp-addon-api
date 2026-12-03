@@ -45,9 +45,22 @@ int main()
 	EventBus bus(h);
 	std::string err;
 	check(!bus.Subscribe("nonsense", Subscription(), err) && err.find("unknown") == 0, "an unknown event is refused");
+	check(!bus.Subscribe("level_up", Subscription(), err) && err.find("not sent yet") != std::string::npos, "an event without a trigger is refused");
 	check(!bus.HasSubscribers("login"), "no subscriber at first");
 	check(bus.Fire("login", 1, EventArgs()).delivered == 0 && h.ran.empty(), "no subscriber: nothing runs");
 
+	{
+		Subscription only1; only1.addon = "x"; only1.quest = "q";
+		Subscription only2; only2.addon = "y"; only2.quest = "q";
+		bus.Subscribe("message", only1, err); bus.Subscribe("message", only2, err);
+		check(bus.Fire("message", 1, EventArgs(), "y").delivered == 1 && h.ran == std::vector<std::string>({"y"}), "a message reaches only the addon it belongs to");
+		h.ran.clear();
+		check(bus.Fire("message", 1, EventArgs()).delivered == 2, "without an addon name all subscribers run");
+		h.ran.clear();
+		check(bus.Fire("message", 1, EventArgs(), "zz").delivered == 0 && h.ran.empty(), "an addon without a subscription gets nothing");
+		bus.Clear();
+		h.ran.clear();
+	}
 	Subscription a; a.addon = "a"; a.quest = "q";
 	Subscription b; b.addon = "b"; b.quest = "q";
 	Subscription c; c.addon = "c"; c.quest = "q"; c.playersOnly = false;
@@ -70,10 +83,10 @@ int main()
 	Subscription v3; v3.addon = "v3"; v3.quest = "q";
 	bus.Subscribe("before_exchange_item", v1, err); bus.Subscribe("before_exchange_item", v2, err); bus.Subscribe("before_exchange_item", v3, err);
 	h.ran.clear(); h.setter = "v1"; h.vetoer = "v2";
-	EventArgs args; args["vnum"] = Value(100); args["count"] = Value(5); args["target"] = Value(7);
+	EventArgs args; args["vnum"] = Value(100); args["count"] = Value(5); args["target_pid"] = Value(7);
 	r = bus.Fire("before_exchange_item", 1, args);
 	check(r.vetoed && r.vetoedBy == "v2" && h.ran == std::vector<std::string>({"v1", "v2"}), "the first veto ends the dispatch");
-	check(r.args["vnum"].number == 100 && r.args["count"].number == args["count"].number, "a veto event with no changeable fields changes nothing");
+	check(r.args["vnum"].integer == 100 && r.args["count"].integer == args["count"].integer, "a veto event with no changeable fields changes nothing");
 	check(!h.logs.empty() && h.logs[0].find("does not allow") != std::string::npos, "an attempt to change a field is logged");
 
 	h.vetoer = ""; h.failing = "v1";
@@ -85,6 +98,17 @@ int main()
 	h.ran.clear(); h.failing = "";
 	bus.Fire("before_exchange_item", 1, args);
 	check(h.ran == std::vector<std::string>({"v1", "v3"}), "a removed add-on no longer runs");
+	bus.Suspend("v1");
+	h.ran.clear();
+	bus.Fire("before_exchange_item", 1, args);
+	check(h.ran == std::vector<std::string>({"v3"}) && bus.IsSuspended("v1"), "a suspended add-on is skipped");
+	bus.TakeStats();
+	bus.Fire("before_exchange_item", 1, args);
+	check(bus.TakeStats().count({"v1", "before_exchange_item"}) == 0, "a suspended add-on is not counted");
+	bus.Resume("v1");
+	h.ran.clear();
+	bus.Fire("before_exchange_item", 1, args);
+	check(h.ran == std::vector<std::string>({"v1", "v3"}), "a resumed add-on runs again");
 	size_t n = 0;
 	const EventSpec* all = AllEvents(n);
 	check(n >= 12 && all[0].name == std::string("login"), "the table of events");

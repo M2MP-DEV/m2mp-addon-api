@@ -127,6 +127,17 @@ int main()
 	host.now += 120;
 	check(!policy.OnError("a_rich__q", "x"), "errors older than a minute do not count");
 
+	// a brake shared with the host: the errors are counted there, a stop decided elsewhere stops the quests, Resume runs them again
+	{
+		m2mp::addon::Brake shared(m2mp::addon::BrakeConfig{ 2, 60, 0, 1 });
+		policy.SetBrake(&shared);
+		check(!policy.OnError("a_rich__q", "x") && !policy.OnError("a_rich__q", "x") && policy.OnError("a_rich__q", "x") && shared.IsStopped("rich"), "the shared brake counts the errors");
+		check(policy.IsStopped("a_rich__q") && !policy.PrepareChunk(lua_newthread(L), "a_rich__q"), "its stop stops the quests");
+		check(policy.Resume("rich") && !policy.IsStopped("a_rich__q"), "Resume lets them run");
+		check(policy.Stop("hello") && policy.IsStopped("a_hello__q") && !policy.Stop("nobody") && !policy.Resume("nobody"), "Stop is for known addons only");
+		policy.SetBrake(nullptr);
+	}
+
 	lua_close(L);
 	std::printf(failures ? "FAILED %d\n" : "OK\n", failures);
 	return failures != 0;

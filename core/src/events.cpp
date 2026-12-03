@@ -6,19 +6,19 @@
 namespace m2mp::addon
 {
 	static const EventSpec kEvents[] = {
-		{"login", EventKind::Notify, "", ""},
-		{"logout", EventKind::Notify, "", ""},
-		{"kill", EventKind::Notify, "vnum", ""},
-		{"level_up", EventKind::Notify, "level", ""},
-		{"map_enter", EventKind::Notify, "map", ""},
-		{"item_acquired", EventKind::Notify, "vnum,count,reason", ""},
-		{"item_equipped", EventKind::Notify, "vnum", ""},
-		{"exchange_done", EventKind::Notify, "target", ""},
-		{"tick", EventKind::Notify, "", ""},
-		{"message", EventKind::Notify, "name,data", ""},
-		{"before_item_use", EventKind::Veto, "vnum", ""},
-		{"before_exchange_item", EventKind::Veto, "vnum,count,target", ""},
-		{"before_equip", EventKind::Veto, "vnum", ""},
+		{"login", EventKind::Notify, "", "", true},
+		{"logout", EventKind::Notify, "", "", true},
+		{"kill", EventKind::Notify, "vnum", "", true},
+		{"level_up", EventKind::Notify, "level", "", false},
+		{"map_enter", EventKind::Notify, "map", "", false},
+		{"item_acquired", EventKind::Notify, "vnum,count,reason", "", true},
+		{"item_equipped", EventKind::Notify, "vnum", "", false},
+		{"exchange_done", EventKind::Notify, "target_pid", "", false},
+		{"tick", EventKind::Notify, "", "", false},
+		{"message", EventKind::Notify, "name,data", "", true},
+		{"before_item_use", EventKind::Veto, "vnum", "", true},
+		{"before_exchange_item", EventKind::Veto, "vnum,count,target_pid", "", true},
+		{"before_equip", EventKind::Veto, "vnum", "", true},
 	};
 
 	const EventSpec* AllEvents(size_t& count)
@@ -43,9 +43,15 @@ namespace m2mp::addon
 
 	bool EventBus::Subscribe(const std::string& event, const Subscription& sub, std::string& error)
 	{
-		if (!FindEvent(event))
+		const EventSpec* spec = FindEvent(event);
+		if (!spec)
 		{
 			error = "unknown event " + event;
+			return false;
+		}
+		if (!spec->sent)
+		{
+			error = "the event " + event + " is not sent yet; the subscription is refused";
 			return false;
 		}
 		m_subs[event].push_back(sub);
@@ -75,7 +81,7 @@ namespace m2mp::addon
 		return it != m_subs.end() && !it->second.empty();
 	}
 
-	FireResult EventBus::Fire(const std::string& event, uint32_t actor, const EventArgs& args)
+	FireResult EventBus::Fire(const std::string& event, uint32_t actor, const EventArgs& args, const std::string& onlyAddon)
 	{
 		FireResult result;
 		result.args = args;
@@ -86,7 +92,7 @@ namespace m2mp::addon
 		const bool bot = m_host.IsBot(actor);
 		for (const Subscription& sub : it->second)
 		{
-			if (sub.playersOnly && bot)
+			if ((sub.playersOnly && bot) || (!onlyAddon.empty() && sub.addon != onlyAddon) || m_suspended.count(sub.addon))
 				continue;
 			EventStats& stats = m_stats[std::make_pair(sub.addon, event)];
 			VetoOutcome outcome;
@@ -128,6 +134,26 @@ namespace m2mp::addon
 	{
 		std::map<std::pair<std::string, std::string>, EventStats> out;
 		out.swap(m_stats);
+		return out;
+	}
+
+	std::vector<EventSubscription> CollectSubscriptions(const std::vector<std::string>& order, const std::map<std::string, Manifest>& manifests)
+	{
+		std::vector<EventSubscription> out;
+		for (const std::string& id : order)
+		{
+			auto found = manifests.find(id);
+			if (found == manifests.end())
+				continue;
+			for (const EventDecl& decl : found->second.events)
+			{
+				EventSubscription item;
+				item.event = decl.name;
+				item.sub.addon = id;
+				item.sub.playersOnly = decl.playersOnly;
+				out.push_back(item);
+			}
+		}
 		return out;
 	}
 }

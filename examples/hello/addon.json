@@ -13,7 +13,13 @@
   "area": "Example",
   "permissions": [
     "data.texts",
-    "data.wiki"
+    "data.wiki",
+    "event.login"
+  ],
+  "events": [
+    {
+      "name": "login"
+    }
   ],
   "settings": "panel/settings.json",
   "restart": "server"

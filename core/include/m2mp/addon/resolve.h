@@ -10,12 +10,22 @@
 #include <string>
 #include <vector>
 
+#include <m2mp/addon/channel.h>
+#include <m2mp/addon/store.h>
+
 namespace m2mp::addon
 {
 	struct Dependency
 	{
 		std::string id;
 		std::string version; // range, e.g. ">=1 <2"
+	};
+
+	// One entry of the manifest field "events": the addon subscribes to the event; playersOnly skips bots and companions.
+	struct EventDecl
+	{
+		std::string name;
+		bool playersOnly = true;
 	};
 
 	struct Manifest
@@ -30,6 +40,9 @@ namespace m2mp::addon
 		std::vector<Dependency> requires_;
 		std::vector<Dependency> optional;
 		std::vector<Dependency> conflicts;
+		std::vector<EventDecl> events;      // "events": subscriptions, in the order of the manifest
+		std::vector<MessageDef> messages;   // "messages": channel messages, in the order of the manifest
+		StoreDecl store;                    // "store", "store_version", "store_convert": the data store (docs/store.md)
 		std::string restart; // "none" or "server"
 		bool hasQuests = false; // set by the loader from the package files
 	};

@@ -33,9 +33,52 @@ default `en`.
 | `group` | merge group of the host; while this addon is active it is the one system of the group |
 | `permissions` | the rights the addon asks for, see `rights.md` |
 | `vnum_blocks` | number blocks assigned to the addon (items, mobs, refine sets, affect types, see `porting.md`) |
-| `store`, `messages`, `commands` | declarations of the addon's stored values, channel messages and GM commands |
+| `store`, `store_version`, `store_convert`, `messages`, `events`, `commands` | declarations of the addon's stored values (with schema version and conversion), channel messages, event subscriptions and GM commands |
 | `settings` | path of the setting schema |
 | `restart` | `none` (data and text addons, applied by a reload) or `server` (quests, events, messages, commands: next restart) |
+
+## Events and messages
+
+`events` subscribes the addon to events of the core (see [events](events.md)):
+
+```json
+"events": [{"name": "login"}, {"name": "kill", "players_only": false}]
+```
+
+- `name` is an event of `spec/events.tsv`, at most once per addon.
+- `players_only` (default `true`) skips bots and companions for this subscription.
+- Each event needs its own right in `permissions` (the Right column of the event table), for example `event.login`.
+- The quest that handles the event lives in `server/quests/`; the host names the quest and state when it creates the
+  subscription.
+
+`messages` declares the addon's channel messages (see [channel](channel.md)). `dir` is `cg` (to the server) or `gc` (to the
+client); `fields` maps a field name to a type: `u8 u16 u32 i8 i16 i32`, `str<n>` or `list<n>:<simple type>`, with n from 1 to
+999. All fields of one message together fit in the 4092 bytes the channel carries. A message name is used once. Declaring
+messages needs the right `net.messages`; so does subscribing to the event `message`, which delivers the messages with
+`dir` `cg` and therefore needs at least one of them.
+
+```json
+"messages": {"apply": {"dir": "cg", "fields": {"slot": "u16", "note": "str40"}}}
+```
+
+`store` declares the addon's stored values per area with a type and a size, `store_version` is the version of that
+declaration and `store_convert` converts rows of older versions (see [store](store.md)):
+
+```json
+"store_version": 2,
+"store": {"player": {"coins": {"type": "int"}}, "account": {"unlocked": {"type": "bitset", "max_bytes": 4096}}},
+"store_convert": [{"from": 1, "area": "player", "rename": {"gold": "coins"}, "drop": ["old_flag"]}]
+```
+
+An area needs its right (`store.player`, `store.account`, `store.world`); the declared `max_bytes` of one area add up to at
+most 262144. `tools/check.py` also reports a conversion step at or above `store_version` and a second step for the same
+version and area.
+
+`tools/check.py` reports an unknown or doubled event, a missing right, a doubled message name, a bad field type and a message
+that is too large. Addons with `events` or `messages` use `restart` `server`.
+
+In C++ `ParseManifest` fills `Manifest::events`, `Manifest::messages` and `Manifest::store`; `CollectSubscriptions` (events.h) and
+`ChannelAddons` (channel.h) turn the manifests of a resolved load order into the input of `EventBus` and `Channel`.
 
 ## Resolution
 

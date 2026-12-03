@@ -1,0 +1,23 @@
+-- Two quests in one file: a quest compiler has to translate both.
+
+-- Counts logins and kills of each character in the addon's data store (area "player").
+quest a_tally__count begin
+	state start begin
+		when addon.login begin
+			addon.store_set("player", "logins", addon.store_get("player", "logins") + 1)
+		end
+		when addon.kill begin
+			addon.store_set("player", "kills", addon.store_get("player", "kills") + 1)
+		end
+	end
+end
+
+-- The villager (vnum 9003) reports the counts.
+quest a_tally__report begin
+	state start begin
+		when 9003.chat."My tally" begin
+			say("Logins: " .. addon.store_get("player", "logins"))
+			say("Monsters defeated: " .. addon.store_get("player", "kills"))
+		end
+	end
+end

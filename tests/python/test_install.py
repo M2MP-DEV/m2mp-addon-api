@@ -64,13 +64,13 @@ except ValueError:
 check(not list((folder / "unpacked" / "hello").glob(".stage-*")), "no stage folder stays after a refusal")
 
 state["addons"]["hello"]["state"] = "active"
-state["addons"]["hello"]["approved_permissions"] = ["data.texts", "data.wiki"]
+state["addons"]["hello"]["approved_permissions"] = ["data.texts", "data.wiki", "event.login"]
 I.write_state(folder, state)
 v2 = build("1.1.0")
 r = I.install(folder, v2, allow_unsigned=True)
 state = I.read_state(folder)
 e = state["addons"]["hello"]
-check(r["action"] == "updated" and e["version"] == "1.1.0" and e["state"] == "active" and e["approved_permissions"] == ["data.texts", "data.wiki"],
+check(r["action"] == "updated" and e["version"] == "1.1.0" and e["state"] == "active" and e["approved_permissions"] == ["data.texts", "data.wiki", "event.login"],
       "an update keeps state and approvals")
 check(e["pending"] is True, "a server addon waits for the restart (pending)")
 check((folder / "unpacked/hello/1.0.0").is_dir() and (folder / "unpacked/hello/1.1.0").is_dir(), "both versions stay on disk")

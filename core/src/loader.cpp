@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 #include <m2mp/addon/loader.h>
 
+#include <iterator>
 #include <sstream>
 
 namespace m2mp::addon
@@ -64,10 +65,64 @@ namespace m2mp::addon
 				<< (m_unsigned.count(item.first) ? "true" : "false") << "}";
 			first = false;
 		}
-		out << "\n  }\n}\n";
+		out << "\n  }";
+		m_statusHead = out.str();
+		WriteStatusFile();
+	}
+
+	void Loader::WriteStatusFile()
+	{
+		const std::string text = m_statusHead + (m_statusEvents.empty() ? "" : ",\n  \"events\": " + m_statusEvents)
+			+ (m_statusBrake.empty() ? "" : ",\n  \"brake\": " + m_statusBrake) + "\n}\n";
 		const std::string target = m_host.AddonDir() + "/status/" + m_host.CoreName() + ".json";
-		if (!m_host.WriteFileAtomic(target, out.str()))
+		if (!m_host.WriteFileAtomic(target, text))
 			m_host.Log(LOG_ERROR, "cannot write " + target);
+	}
+
+	void Loader::SetEventStats(const std::map<std::pair<std::string, std::string>, EventStats>& stats)
+	{
+		std::map<std::string, std::map<std::string, EventStats> > byAddon;
+		for (const auto& item : stats)
+			byAddon[item.first.first][item.first.second] = item.second;
+		std::ostringstream out;
+		out << "{";
+		bool firstAddon = true;
+		for (const auto& addon : byAddon)
+		{
+			out << (firstAddon ? "\n" : ",\n") << "    \"" << Escape(addon.first) << "\": {";
+			bool firstEvent = true;
+			for (const auto& event : addon.second)
+			{
+				out << (firstEvent ? "" : ", ") << "\"" << Escape(event.first) << "\": {\"calls\": " << event.second.calls << ", \"micros\": "
+					<< event.second.micros << ", \"errors\": " << event.second.errors << ", \"skipped_busy\": " << event.second.skippedBusy << "}";
+				firstEvent = false;
+			}
+			out << "}";
+			firstAddon = false;
+		}
+		out << (firstAddon ? "}" : "\n  }");
+		m_statusEvents = out.str();
+		if (!m_statusHead.empty())
+			WriteStatusFile();
+	}
+
+	void Loader::SetBrakeState(const std::map<std::string, std::string>& reasons, long long unixTime)
+	{
+		for (auto it = m_brakeAt.begin(); it != m_brakeAt.end();)
+			it = reasons.count(it->first) ? std::next(it) : m_brakeAt.erase(it);
+		std::ostringstream out;
+		out << "{";
+		bool first = true;
+		for (const auto& item : reasons)
+		{
+			const long long at = m_brakeAt.emplace(item.first, unixTime).first->second;
+			out << (first ? "\n" : ",\n") << "    \"" << Escape(item.first) << "\": {\"reason\": \"" << Escape(item.second) << "\", \"at\": " << at << "}";
+			first = false;
+		}
+		out << (first ? "}" : "\n  }");
+		m_statusBrake = first ? std::string() : out.str();
+		if (!m_statusHead.empty())
+			WriteStatusFile();
 	}
 
 	void Loader::Load(const std::string& stateText)
@@ -81,6 +136,7 @@ namespace m2mp::addon
 			return;
 		}
 		std::map<std::string, Manifest> manifests;
+		std::map<std::string, std::string> texts;
 		for (const auto& item : state)
 		{
 			if (item.second.state != "active")
@@ -100,6 +156,7 @@ namespace m2mp::addon
 				m_unsigned.insert(id);
 			manifest.hasQuests = m_host.PathExists(unpacked + "/server/quests");
 			manifests[id] = manifest;
+			texts[id] = text;
 		}
 		const Resolution now = Resolve(state, manifests, API_LEVEL, m_host.HostSystems());
 		for (const auto& item : now.rejected)
@@ -116,11 +173,18 @@ namespace m2mp::addon
 				addon.version = state[id].version;
 				addon.approvedPermissions = state[id].approvedPermissions;
 				addon.hasQuests = manifests[id].hasQuests;
+				addon.store = manifests[id].store;
 				m_addons.push_back(addon);
 				auto m = manifests.find(id);
 				if (m != manifests.end() && !m->second.group.empty())
 					m_groups[m->second.group].push_back(id);
+				if (m != manifests.end())
+				{
+					m_manifests[id] = m->second;
+					m_manifestTexts[id] = texts[id];
+				}
 			}
+			m_subscriptions = CollectSubscriptions(now.order, manifests);
 			m_done = true;
 			m_host.Log(LOG_INFO, "revision " + std::to_string(revision) + ", " + std::to_string(now.order.size()) + " of " +
 				std::to_string(manifests.size()) + " active addon(s) loaded");

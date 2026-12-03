@@ -16,7 +16,8 @@ A quest of an addon runs in its own environment table instead of the globals (`m
   manager finds the state tables.
 
 A count hook stops a coroutine after 1,000,000 instructions per resume and after 8 MiB of memory growth; an addon with
-more than 20 errors in a minute is stopped until the restart (`QuestPolicy::OnError`). The hook runs on every coroutine
+more than 20 errors in a minute is stopped by the emergency brake (`QuestPolicy::OnError`, [brake](brake.md)) until the operator
+switches it on again or the host restarts. The hook runs on every coroutine
 of an addon quest (`BeforeResume`) and on conditions (`Condition`). An error raised from a count hook is safe in Lua 5.0
 (`tests/lua/hook_test.c`). Lua 5.2 and newer are not targets of API level 1.
 

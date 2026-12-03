@@ -67,6 +67,7 @@ int main()
 	Decoded d = ch.Decode(payload, Direction::ToServer);
 	check(d.error == DecodeError::None && d.addon == "alpha" && d.message == "ping" && d.fields["id"].number == 42 && d.fields["note"].text == "hi", "a message arrives typed");
 	check(ch.Decode(Raw(1, 1, "\x07"), Direction::ToServer).fields["slot"].number == 7, "buy is message 1");
+	check(ch.Decode(Raw(1, 1, "\x07"), Direction::ToServer).fields["slot"].kind == FieldType::U8, "a decoded field knows its type (an empty text and a zero differ)");
 
 	check(ch.Decode(Raw(9, 1, ""), Direction::ToServer).error == DecodeError::UnknownSession, "an unknown session is thrown away");
 	check(ch.Decode(Raw(0, 1, ""), Direction::ToServer).error == DecodeError::UnknownSession, "session 0 is not for add-ons");

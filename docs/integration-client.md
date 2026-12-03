@@ -39,12 +39,36 @@ packages.
    connected to is local (`127.0.0.1`, `10.x`, `192.168.x`, `172.16-31.x` or `localhost`; tell the module with
    `addonhooks.SetServer(host)`). Switch it on from a start argument only, never from a setting or the server.
 
+## Channel
+
+`client/python/addonchannel.py` is the client's side of the addon channel (`channel.md`). Copy it next to `addonhooks.py`;
+it imports `addonhooks`. In your packet layer register the server-to-client packet (variable size, game phase only) and
+pass the bytes after the head (`session`, `message`, data) to `addonchannel.Receive(payload)`. Provide the sender with
+`addonchannel.SetSender(function)`: `function(session, message, data)` builds the head, sends the packet and returns true.
+`addonchannel.SetOnTable(addonhooks.LoadAll)` loads the addons of every session table.
+
+`Receive` reads each addon's `messages` from `addon/<id>/addon.json` in the pack (through `addonhooks.ReadPack`), so the
+manifest must be in the client's packs. Where the Python has `hashlib.blake2b` (3.6 and later) it compares the manifest with
+the hash in the table and uses the addon's messages only when they match; Python 2.7 does not check the hash.
+Addon code gets its messages through `hooks.AddMessageHandler(callback)`, `callback(name, data)`, and sends with
+`hooks.Send(name, data)`; the module function `addonhooks.on_message(addon id, name, data)` runs only the handlers of that
+addon. A message 2 of session 0 ("switched off") calls `addonhooks.SwitchOff(id)`: the addon's entries are hidden and it
+gets no messages until `Reset()`. Test: `python3 tests/python/test_client_channel.py` and the same with Python 2.7.
+
 ## Notes
 
 - Source with a double underscore in an identifier or a string (except `__init__`) is refused before compiling. This is a
   second line of defence, not a sealed sandbox (`sandbox.md`); the boundary is review and signature.
 - Limits per addon and kind: 16 entries; button text up to 64 characters.
 - `addonhooks.Reset()` clears state, useful for tests and relogin.
+
+## Packages
+
+A client that receives `.m2addon` packages checks them before it unpacks anything, with the package reader of the core
+(`m2mp/addon/package.h`, `package-format.md`): `Reader::open` with the trusted keys of the client, `setAddonId(id)`, then
+`read` per file; every failure is an error code and the package is refused as a whole. A client that already has its own
+M2PK reader can use that instead, as long as it applies the same path rule (`addon/<id>/`), size limits and
+hash checks. Never run a file that was not read through `read`.
 
 ## Check
 
